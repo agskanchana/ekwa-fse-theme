@@ -55,6 +55,54 @@
 	}
 }
 
+/* "On mobile (under 768px)" (the mobileMode attribute). The focus point, the
+   mobile image and "no image" are per-instance rules inlined at render time
+   (ekwa_page_banner_mobile_css); these are the parts every instance shares.
+
+   Image above, text below: the photo leaves the background and becomes a
+   full-width image at its own proportions, so all of it is visible; the content
+   sits under it on the banner's own colour. !important because min-height and
+   padding can also arrive in the element's style attribute. */
+@media (max-width: 767px) {
+	.ekwa-page-banner.ekwa-page-banner--has-bg.ekwa-page-banner--m-stack {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		min-height: 0 !important;
+		padding: 0 !important;
+	}
+
+	.ekwa-page-banner.ekwa-page-banner--m-stack .ekwa-page-banner__bg {
+		position: static;
+		display: block;
+		height: auto;
+		object-fit: fill;
+	}
+
+	.ekwa-page-banner.ekwa-page-banner--m-stack .ekwa-page-banner__overlay {
+		display: none;
+	}
+
+	.ekwa-page-banner.ekwa-page-banner--m-stack .ekwa-page-banner__content {
+		padding: clamp(1.5rem, 6vw, 2.5rem) clamp(1.25rem, 5vw, 2.5rem);
+	}
+
+	/* The text no longer sits on the photo. Where the author set no colour of
+	   their own, give it the brand fill the image-less banner gets, or the
+	   white text below would land on the page's background. */
+	.ekwa-page-banner.ekwa-page-banner--m-stack:not(.is-style-custom):not(.has-background),
+	.ekwa-page-banner.ekwa-page-banner--m-none:not(.is-style-custom):not(.has-background) {
+		background-color: var(--wp--preset--color--primary, #1a6ef5);
+	}
+
+	.ekwa-page-banner.ekwa-page-banner--has-bg.ekwa-page-banner--m-stack .ekwa-banner-title,
+	.ekwa-page-banner.ekwa-page-banner--has-bg.ekwa-page-banner--m-stack .ekwa-breadcrumb,
+	.ekwa-page-banner.ekwa-page-banner--has-bg.ekwa-page-banner--m-none .ekwa-banner-title,
+	.ekwa-page-banner.ekwa-page-banner--has-bg.ekwa-page-banner--m-none .ekwa-breadcrumb {
+		text-shadow: none;
+	}
+}
+
 /* CSS-background mode: the image itself is painted by rules inlined at render
    time (ekwa_page_banner_bg_css), keyed to the block's per-instance class. */
 .ekwa-page-banner--bg-css {

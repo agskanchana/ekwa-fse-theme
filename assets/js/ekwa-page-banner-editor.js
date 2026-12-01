@@ -38,7 +38,9 @@
 	var ColorPalette       = wp.components.ColorPalette;
 	var BaseControl        = wp.components.BaseControl;
 	var Button             = wp.components.Button;
-	var __                 = wp.i18n.__;
+	var FocalPointPicker   = wp.components.FocalPointPicker;
+	var useSelect          = wp.data && wp.data.useSelect;
+	var __                = wp.i18n.__;
 	var _n                 = wp.i18n._n;
 	var sprintf            = wp.i18n.sprintf;
 	var CustomAttrsControl = window.EkwaCustomAttributes && window.EkwaCustomAttributes.Control;
@@ -151,6 +153,18 @@
 			var bgRender  = attributes.bgRender || 'picture';
 			var bgMobile  = attributes.bgMobile || 'crop';
 			var customBg  = attributes.bgImage || '';
+			var mobileMode = attributes.mobileMode || '';
+
+			// The featured image of the page being edited, for the mobile focus
+			// picker. '' in the Site Editor, where a template has no page.
+			// Hooks run unconditionally.
+			var featuredUrl = useSelect ? useSelect( function ( select ) {
+				var editor = select( 'core/editor' );
+				var id = editor && editor.getEditedPostAttribute ? editor.getEditedPostAttribute( 'featured_media' ) : 0;
+				if ( ! id ) { return ''; }
+				var media = select( 'core' ).getMedia( id );
+				return media && media.source_url ? media.source_url : '';
+			}, [] ) : '';
 
 			var scopedCss      = decodeCss( attributes.scopedCss || '' );
 			var hasScopedCss   = '' !== scopedCss.trim();
@@ -307,7 +321,8 @@
 					} )
 				);
 
-				bgChildren.push(
+				// Replaced by "On mobile (under 768px)" once a mode is chosen there.
+				if ( ! mobileMode ) bgChildren.push(
 					el( SelectControl, {
 						key: 'bg-mobile',
 						label: __( 'On phones (under 480px)' ),
@@ -359,6 +374,135 @@
 
 			panels.push(
 				el( PanelBody, { key: 'background', title: __( 'Background' ), initialOpen: false }, bgChildren )
+			);
+
+			// ── Mobile (under 768px) ─────────────────────────────────
+			var mChildren = [];
+			var hasImage  = 'none' !== bgSource;
+
+			if ( hasImage ) {
+				var modeOptions = [
+					{ label: __( 'Same as desktop' ),               value: '' },
+					{ label: __( 'Fill the banner, pick the focus' ), value: 'focus' },
+					{ label: __( 'Use a different image' ),         value: 'image' },
+				];
+				if ( 'picture' === bgRender ) {
+					modeOptions.push( { label: __( 'Image above, text below' ), value: 'stack' } );
+				}
+				modeOptions.push( { label: __( 'No image (background color)' ), value: 'none' } );
+
+				var modeHelp = {
+					'':      __( 'The desktop banner, scaled down. A wide photo in a tall banner shows only a narrow slice from its middle.' ),
+					focus:   __( 'The image fills the banner; choose the point that must stay in view. A file tall enough for the banner is served, so it stays sharp.' ),
+					image:   __( 'A separate image for mobile — e.g. a portrait crop of the same photo. Choose its focus point too.' ),
+					stack:   __( 'The whole image at its own proportions, with the title and breadcrumb below it on the banner\'s background color.' ),
+					none:    __( 'No image and no overlay on mobile; mobile downloads nothing for the background.' ),
+				};
+
+				mChildren.push(
+					el( SelectControl, {
+						key: 'm-mode',
+						label: __( 'On mobile (under 768px)' ),
+						value: 'stack' === mobileMode && 'picture' !== bgRender ? 'focus' : mobileMode,
+						options: modeOptions,
+						help: modeHelp[ mobileMode ] || modeHelp[ '' ],
+						onChange: function ( val ) { setAttributes( { mobileMode: val } ); },
+					} )
+				);
+
+				if ( 'image' === mobileMode ) {
+					if ( attributes.mobileImage ) {
+						mChildren.push(
+							el( 'div', {
+								key: 'm-image-preview',
+								style: { marginBottom: '8px', borderRadius: '4px', overflow: 'hidden', maxWidth: '160px' },
+							}, el( 'img', { src: attributes.mobileImage, alt: '', style: { width: '100%', height: 'auto', display: 'block' } } ) )
+						);
+					}
+					mChildren.push(
+						el( MediaUploadCheck, { key: 'm-image-upload' },
+							el( MediaUpload, {
+								onSelect: function ( media ) {
+									setAttributes( { mobileImage: media.url, mobileImageId: media.id } );
+								},
+								allowedTypes: [ 'image' ],
+								value: attributes.mobileImageId,
+								render: function ( obj ) {
+									return el( Button, { onClick: obj.open, isSecondary: true, style: { marginRight: '8px', marginBottom: '12px' } },
+										attributes.mobileImage ? __( 'Replace mobile image' ) : __( 'Select mobile image' ) );
+								},
+							} )
+						)
+					);
+					if ( ! attributes.mobileImageId ) {
+						mChildren.push( el( 'p', { key: 'm-image-none', style: { fontSize: '12px', color: '#757575' } },
+							__( 'Until one is chosen, mobile uses the banner image with the focus point below.' ) ) );
+					}
+				}
+
+				if ( 'focus' === mobileMode || 'image' === mobileMode ) {
+					var focusUrl = 'image' === mobileMode && attributes.mobileImage
+						? attributes.mobileImage
+						: ( 'custom' === bgSource ? customBg : featuredUrl );
+					var fx = undefined === attributes.mobileFocalX ? 50 : attributes.mobileFocalX;
+					var fy = undefined === attributes.mobileFocalY ? 50 : attributes.mobileFocalY;
+
+					if ( focusUrl && FocalPointPicker ) {
+						mChildren.push(
+							el( FocalPointPicker, {
+								key: 'm-focal',
+								label: __( 'Keep this point in view' ),
+								url: focusUrl,
+								value: { x: fx / 100, y: fy / 100 },
+								onChange: function ( p ) {
+									setAttributes( {
+										mobileFocalX: Math.round( p.x * 1000 ) / 10,
+										mobileFocalY: Math.round( p.y * 1000 ) / 10,
+									} );
+								},
+							} )
+						);
+					} else {
+						// No image to show here: a template's featured image
+						// belongs to whichever page uses it.
+						mChildren.push(
+							el( RangeControl, {
+								key: 'm-focal-x',
+								label: __( 'Focus — horizontal (%)' ),
+								help: __( '0 = left edge, 100 = right edge.' ),
+								value: fx, min: 0, max: 100,
+								onChange: function ( val ) { setAttributes( { mobileFocalX: undefined === val ? 50 : val } ); },
+							} ),
+							el( RangeControl, {
+								key: 'm-focal-y',
+								label: __( 'Focus — vertical (%)' ),
+								help: __( '0 = top, 100 = bottom.' ),
+								value: fy, min: 0, max: 100,
+								onChange: function ( val ) { setAttributes( { mobileFocalY: undefined === val ? 50 : val } ); },
+							} )
+						);
+					}
+				}
+			}
+
+			if ( ! ( hasImage && 'stack' === mobileMode && 'picture' === bgRender ) ) {
+				mChildren.push(
+					el( RangeControl, {
+						key: 'm-min-height',
+						label: __( 'Min height on mobile (px)' ),
+						value: attributes.mobileMinHeight || 0,
+						min: 0,
+						max: 900,
+						step: 10,
+						allowReset: true,
+						help: __( '0 keeps the desktop min height. A lower one shows more of a wide photo and loads a smaller file.' ),
+						onChange: function ( val ) { setAttributes( { mobileMinHeight: val || 0 } ); },
+					} )
+				);
+			}
+
+			panels.push(
+				el( PanelBody, { key: 'mobile', title: __( 'Mobile (under 768px)' ), initialOpen: false }, mChildren )
 			);
 
 			// ── Overlay ──────────────────────────────────────────────

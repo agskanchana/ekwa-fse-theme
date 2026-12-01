@@ -225,9 +225,19 @@ function ekwa_perf_emit_hero_preloads() {
 	// apart again if the breakpoints or registered sizes change.
 	if ( $banner_on && has_post_thumbnail( $post ) ) {
 		$media_id = (int) get_post_thumbnail_id( $post );
-		$sources  = ( $media_id && ! isset( $emitted[ $media_id ] ) && function_exists( 'ekwa_inner_banner_bg_sources' ) )
-			? ekwa_inner_banner_bg_sources( $media_id )
-			: null;
+		$sources  = null;
+		if ( $media_id && ! isset( $emitted[ $media_id ] ) ) {
+			// A block theme renders the template before wp_head, so when an
+			// ekwa/page-banner painted this image its exact sources are known
+			// (its "On phones" and "On mobile" settings change them). Otherwise
+			// the shared ladder, as the legacy ekwa/inner-banner uses.
+			if ( function_exists( 'ekwa_page_banner_preload_sources' ) ) {
+				$sources = ekwa_page_banner_preload_sources( $media_id );
+			}
+			if ( ! $sources && function_exists( 'ekwa_inner_banner_bg_sources' ) ) {
+				$sources = ekwa_inner_banner_bg_sources( $media_id );
+			}
+		}
 
 		if ( $sources ) {
 			$emitted[ $media_id ] = true;
@@ -240,6 +250,11 @@ function ekwa_perf_emit_hero_preloads() {
 				$media = 0 === $prev_max
 					? '(max-width: ' . $rung['max'] . 'px)'
 					: '(min-width: ' . ( $prev_max + 0.02 ) . 'px) and (max-width: ' . $rung['max'] . 'px)';
+				// "No image" rungs are a data: URI — nothing to fetch.
+				if ( 0 === strpos( $rung['url'], 'data:' ) ) {
+					$prev_max = $rung['max'];
+					continue;
+				}
 				echo '<link rel="preload" as="image" href="' . esc_url( $rung['url'] ) . '"'
 					. ' media="' . esc_attr( $media ) . '" fetchpriority="high">' . "\n";
 				$prev_max = $rung['max'];

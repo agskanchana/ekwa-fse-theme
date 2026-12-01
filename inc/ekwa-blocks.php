@@ -360,7 +360,7 @@ function ekwa_register_blocks() {
 	wp_register_script(
 		'ekwa-page-banner-editor',
 		get_theme_file_uri( 'assets/js/ekwa-page-banner-editor.js' ),
-		array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-i18n', 'ekwa-custom-attributes-control' ),
+		array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-element', 'wp-i18n', 'ekwa-custom-attributes-control' ),
 		filemtime( get_theme_file_path( 'assets/js/ekwa-page-banner-editor.js' ) ),
 		true
 	);
@@ -3136,7 +3136,11 @@ function ekwa_inner_banner_bg_sources( $thumb_id, $opts = array() ) {
  * @return string <picture> markup, or '' when the attachment is unresolved.
  */
 function ekwa_inner_banner_bg_picture( $thumb_id, $opts = array() ) {
-	$sources = ekwa_inner_banner_bg_sources( $thumb_id, $opts );
+	// 'sources': a ready-made ladder (ekwa/page-banner's mobile layouts build
+	// their own); otherwise the shared ladder, as always.
+	$sources = isset( $opts['sources'] ) && is_array( $opts['sources'] )
+		? $opts['sources']
+		: ekwa_inner_banner_bg_sources( $thumb_id, $opts );
 	if ( ! $sources ) {
 		return '';
 	}

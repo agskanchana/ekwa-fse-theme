@@ -48,6 +48,13 @@
 		"bgPosition":    { "type": "string",  "default": "50% 50%" },
 		"bgAttachment":  { "type": "string",  "default": "scroll" },
 
+		"mobileMode":      { "type": "string", "default": "" },
+		"mobileImage":     { "type": "string", "default": "" },
+		"mobileImageId":   { "type": "number", "default": 0 },
+		"mobileFocalX":    { "type": "number", "default": 50 },
+		"mobileFocalY":    { "type": "number", "default": 50 },
+		"mobileMinHeight": { "type": "number", "default": 0 },
+
 		"overlayColor":   { "type": "string", "default": "" },
 		"overlayOpacity": { "type": "number", "default": 45 },
 

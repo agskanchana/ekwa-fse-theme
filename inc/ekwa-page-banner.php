@@ -291,6 +291,313 @@ function ekwa_page_banner_bg_css( $thumb_id, array $attrs, $scope_class ) {
 	return $css;
 }
 
+/* --------------------------------------------------------------------
+ * Mobile layout — "On mobile (under 768px)", the mobileMode attribute.
+ *
+ * Why it exists: a banner photo is usually wide (≈3:1) and the banner keeps
+ * its desktop height on a phone, so `cover` shows a sliver from the middle of
+ * the photo — often the empty space between two subjects — and the ladder's
+ * 480w file (≈480×165) is stretched three times over to fill a 550px banner.
+ *
+ *   ''     As before: the desktop layout, the ≤480px rung per bgMobile.
+ *   focus  Fill the banner, centred on a point the author picks, from a file
+ *          tall enough to stay sharp at the mobile height.
+ *   image  Same, with a different (e.g. portrait) image for mobile.
+ *   stack  The whole image at its own proportions, the content below it.
+ *   none   No image: the banner's background colour; phones download nothing.
+ *
+ * Opt-in: the default '' leaves the markup, the CSS and the scope class of an
+ * existing banner byte-identical. When a mode is set it replaces bgMobile.
+ * ------------------------------------------------------------------ */
+
+/** Widest viewport the mobile layout applies to. */
+const EKWA_PAGE_BANNER_MOBILE_MAX = 767;
+
+/**
+ * The mobile attributes and their defaults. A default value is left out of the
+ * scope-class hash, so adding these attributes changed no existing class.
+ *
+ * @return array<string,mixed>
+ */
+function ekwa_page_banner_mobile_defaults() {
+	return array(
+		'mobileMode'      => '',
+		'mobileImage'     => '',
+		'mobileImageId'   => 0,
+		'mobileFocalX'    => 50,
+		'mobileFocalY'    => 50,
+		'mobileMinHeight' => 0,
+	);
+}
+
+/**
+ * The mobile mode that applies to this banner.
+ *
+ * @param array  $attrs     Block attributes.
+ * @param string $bg_render 'picture' or 'css'.
+ * @return string '', 'focus', 'image', 'stack' or 'none'.
+ */
+function ekwa_page_banner_mobile_mode( array $attrs, $bg_render ) {
+	$mode = ekwa_banner_tag( $attrs['mobileMode'] ?? '', array( 'focus', 'image', 'stack', 'none' ), '' );
+	// "Image above, text below" needs a real <img>; a CSS background can't take
+	// up space in the flow. Fill-and-focus is the nearest thing it can do.
+	if ( 'stack' === $mode && 'picture' !== $bg_render ) {
+		$mode = 'focus';
+	}
+	return $mode;
+}
+
+/**
+ * The focal point as CSS percentages, clamped to 0–100.
+ *
+ * @param array $attrs Block attributes.
+ * @return string e.g. "20% 50%".
+ */
+function ekwa_page_banner_mobile_position( array $attrs ) {
+	$x = isset( $attrs['mobileFocalX'] ) && is_numeric( $attrs['mobileFocalX'] ) ? (float) $attrs['mobileFocalX'] : 50;
+	$y = isset( $attrs['mobileFocalY'] ) && is_numeric( $attrs['mobileFocalY'] ) ? (float) $attrs['mobileFocalY'] : 50;
+	$x = max( 0, min( 100, round( $x, 1 ) ) );
+	$y = max( 0, min( 100, round( $y, 1 ) ) );
+	return $x . '% ' . $y . '%';
+}
+
+/**
+ * The attachment that fills the banner on mobile: the "different image" when
+ * one is chosen and still exists, otherwise the banner's own image.
+ *
+ * @param array $attrs    Block attributes.
+ * @param int   $thumb_id The banner's own image.
+ * @param string $mode    Mobile mode.
+ * @return int
+ */
+function ekwa_page_banner_mobile_image_id( array $attrs, $thumb_id, $mode ) {
+	if ( 'image' === $mode ) {
+		$id = isset( $attrs['mobileImageId'] ) ? absint( $attrs['mobileImageId'] ) : 0;
+		if ( $id && wp_attachment_is_image( $id ) ) {
+			return $id;
+		}
+	}
+	return (int) $thumb_id;
+}
+
+/**
+ * The height the mobile image has to cover: the mobile min height, else the
+ * banner's own min height, else 0 (the content decides).
+ *
+ * @param array $attrs Block attributes.
+ * @return int
+ */
+function ekwa_page_banner_mobile_height( array $attrs ) {
+	$h = isset( $attrs['mobileMinHeight'] ) && is_numeric( $attrs['mobileMinHeight'] ) ? max( 0, (int) $attrs['mobileMinHeight'] ) : 0;
+	if ( ! $h ) {
+		$h = isset( $attrs['minHeight'] ) ? absint( $attrs['minHeight'] ) : 0;
+	}
+	return $h;
+}
+
+/**
+ * The smallest file of an image that still covers a $min_w × $min_h box
+ * without being enlarged.
+ *
+ * The ladder picks files by viewport WIDTH, which is right when the image is
+ * as wide as the screen and wrong for `cover` in a tall banner: there the
+ * HEIGHT decides how much of the image is on screen. Only sizes with the
+ * original's proportions qualify — a hard-cropped size (thumbnail) would show
+ * a different picture from the one the author focused.
+ *
+ * @param int $id    Attachment id.
+ * @param int $min_w Box width in CSS px.
+ * @param int $min_h Box height in CSS px (0 = width only).
+ * @return string URL ('' when the attachment is unresolved).
+ */
+function ekwa_page_banner_cover_url( $id, $min_w, $min_h ) {
+	$full = wp_get_attachment_image_src( $id, 'full' );
+	if ( ! $full || empty( $full[0] ) ) {
+		return '';
+	}
+	$fw   = (int) ( $full[1] ?? 0 );
+	$fh   = (int) ( $full[2] ?? 0 );
+	$meta = wp_get_attachment_metadata( $id );
+	$best = '';
+	$area = 0;
+	if ( $fw > 0 && $fh > 0 && ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
+		$ratio = $fw / $fh;
+		foreach ( $meta['sizes'] as $name => $size ) {
+			$w = (int) ( $size['width'] ?? 0 );
+			$h = (int) ( $size['height'] ?? 0 );
+			if ( $w < 1 || $h < 1 || $w < $min_w || $h < $min_h ) {
+				continue;
+			}
+			if ( abs( $w / $h - $ratio ) / $ratio > 0.02 ) {
+				continue;
+			}
+			if ( '' === $best || $w * $h < $area ) {
+				$best = (string) $name;
+				$area = $w * $h;
+			}
+		}
+	}
+	if ( '' !== $best ) {
+		$img = wp_get_attachment_image_src( $id, $best );
+		if ( $img && ! empty( $img[3] ) ) {
+			return (string) $img[0];
+		}
+	}
+	return (string) $full[0];
+}
+
+/**
+ * The WebP companion of a URL when the browser takes WebP (same test as the
+ * banner ladder), else the URL.
+ *
+ * @param string $url Image URL.
+ * @return string
+ */
+function ekwa_page_banner_webp( $url ) {
+	if ( function_exists( 'ekwa_webp_is_enabled' ) && ekwa_webp_is_enabled()
+		&& function_exists( 'ekwa_webp_browser_supports' ) && ekwa_webp_browser_supports()
+		&& function_exists( 'ekwa_webp_url_for' ) ) {
+		return ekwa_webp_url_for( $url );
+	}
+	return $url;
+}
+
+/**
+ * The mobile rungs for the focus / image modes: ≤480px and ≤767px, each the
+ * smallest file that covers that width at the mobile height (one rung when both
+ * come out the same file).
+ *
+ * @param array  $attrs    Block attributes.
+ * @param int    $thumb_id The banner's own image.
+ * @param string $mode     'focus' or 'image'.
+ * @return array<int,array{max:int,url:string}> Smallest first.
+ */
+function ekwa_page_banner_mobile_rungs( array $attrs, $thumb_id, $mode ) {
+	$id = ekwa_page_banner_mobile_image_id( $attrs, $thumb_id, $mode );
+	$h  = ekwa_page_banner_mobile_height( $attrs );
+
+	$phone  = ekwa_page_banner_cover_url( $id, 480, $h );
+	$tablet = ekwa_page_banner_cover_url( $id, EKWA_PAGE_BANNER_MOBILE_MAX, $h );
+
+	$rungs = array();
+	if ( '' !== $phone && $phone !== $tablet ) {
+		$rungs[] = array( 'max' => 480, 'url' => (string) ekwa_page_banner_webp( $phone ) );
+	}
+	if ( '' !== $tablet ) {
+		$rungs[] = array( 'max' => EKWA_PAGE_BANNER_MOBILE_MAX, 'url' => (string) ekwa_page_banner_webp( $tablet ) );
+	}
+	return $rungs;
+}
+
+/**
+ * The <picture> sources for a banner: the shared ladder, with the mobile rungs
+ * swapped in when a mobile mode asks for them.
+ *
+ * @param int    $thumb_id  Attachment id.
+ * @param array  $attrs     Block attributes.
+ * @param string $mode      Mobile mode.
+ * @param string $bg_mobile bgMobile ('crop', 'full', 'hide').
+ * @return array|null Same shape as ekwa_inner_banner_bg_sources().
+ */
+function ekwa_page_banner_picture_sources( $thumb_id, array $attrs, $mode, $bg_mobile ) {
+	if ( '' === $mode ) {
+		return ekwa_inner_banner_bg_sources( $thumb_id, array( 'mobile' => $bg_mobile ) );
+	}
+	if ( 'stack' === $mode ) {
+		// The image is shown at full width and its own height, so the width
+		// ladder is exactly right — and it must never be the "hide" rung.
+		return ekwa_inner_banner_bg_sources( $thumb_id, array( 'mobile' => 'crop' ) );
+	}
+
+	$sources = ekwa_inner_banner_bg_sources( $thumb_id, array( 'mobile' => 'full' ) );
+	if ( ! $sources ) {
+		return null;
+	}
+	$wide = array_values( array_filter(
+		$sources['rungs'],
+		static function ( $rung ) {
+			return $rung['max'] > EKWA_PAGE_BANNER_MOBILE_MAX;
+		}
+	) );
+	$mobile = 'none' === $mode
+		// A 1×1 data URI, so mobile downloads nothing (see the bgMobile "hide" rung).
+		? array( array( 'max' => EKWA_PAGE_BANNER_MOBILE_MAX, 'url' => EKWA_BANNER_BLANK_GIF ) )
+		: ekwa_page_banner_mobile_rungs( $attrs, $thumb_id, $mode );
+
+	$sources['rungs'] = array_merge( $mobile, $wide );
+	return $sources;
+}
+
+/**
+ * The mobile rules for one banner instance, keyed to its scope class.
+ *
+ * @param array  $attrs       Block attributes.
+ * @param string $mode        Mobile mode.
+ * @param string $bg_render   'picture' or 'css'.
+ * @param int    $thumb_id    The banner's image (0 = none).
+ * @param string $scope_class Per-instance class.
+ * @return string CSS, or '' when the banner has no mobile settings.
+ */
+function ekwa_page_banner_mobile_css( array $attrs, $mode, $bg_render, $thumb_id, $scope_class ) {
+	$sel   = '.' . $scope_class;
+	$rules = '';
+	$phone = '';
+
+	if ( $thumb_id && ( 'focus' === $mode || 'image' === $mode ) ) {
+		$pos = ekwa_page_banner_mobile_position( $attrs );
+		if ( 'picture' === $bg_render ) {
+			$rules .= $sel . ' .ekwa-page-banner__bg{object-position:' . $pos . '}';
+		} else {
+			$rungs = ekwa_page_banner_mobile_rungs( $attrs, $thumb_id, $mode );
+			$top   = end( $rungs );
+			if ( $top ) {
+				$rules .= $sel . '{background-image:url(' . esc_url_raw( $top['url'] ) . ');background-size:cover;background-position:' . $pos . '}';
+			}
+			// The ≤480 file goes in its own query after this one, below.
+			if ( count( $rungs ) > 1 ) {
+				$phone = '@media(max-width:480px){' . $sel . '{background-image:url(' . esc_url_raw( $rungs[0]['url'] ) . ')}}';
+			}
+		}
+	} elseif ( $thumb_id && 'none' === $mode ) {
+		$rules .= 'picture' === $bg_render
+			? $sel . ' .ekwa-page-banner__bg,' . $sel . ' .ekwa-page-banner__overlay{display:none}'
+			: $sel . '{background-image:none}' . $sel . ' .ekwa-page-banner__overlay{display:none}';
+	}
+
+	// Stack takes its height from the image and the content.
+	$min_h = isset( $attrs['mobileMinHeight'] ) && is_numeric( $attrs['mobileMinHeight'] ) ? max( 0, (int) $attrs['mobileMinHeight'] ) : 0;
+	if ( $min_h > 0 && ! ( $thumb_id && 'stack' === $mode ) ) {
+		// !important: min-height also arrives in the element's style attribute.
+		$rules .= $sel . '{min-height:' . $min_h . 'px!important}';
+	}
+
+	if ( '' === $rules ) {
+		return '';
+	}
+	return '@media(max-width:' . EKWA_PAGE_BANNER_MOBILE_MAX . 'px){' . $rules . '}' . $phone;
+}
+
+/**
+ * The art-directed sources the page's banner painted its featured image with,
+ * so the <head> preload (ekwa_perf_emit_hero_preloads(), printed after a block
+ * theme renders its template) fetches the same files. First banner wins.
+ *
+ * @param int        $thumb_id Attachment id.
+ * @param array|null $sources  Pass to record; omit to read.
+ * @return array|null
+ */
+function ekwa_page_banner_preload_sources( $thumb_id, $sources = null ) {
+	static $seen = array();
+	$thumb_id = (int) $thumb_id;
+	if ( null !== $sources ) {
+		if ( ! isset( $seen[ $thumb_id ] ) ) {
+			$seen[ $thumb_id ] = $sources;
+		}
+		return $sources;
+	}
+	return $seen[ $thumb_id ] ?? null;
+}
+
 /**
  * Server-side render callback for the ekwa/page-banner block.
  *
@@ -310,18 +617,30 @@ function ekwa_render_page_banner_block( $attrs, $content ) {
 	$bg_render = ekwa_banner_tag( $attrs['bgRender'] ?? 'picture', array( 'picture', 'css' ), 'picture' );
 	$bg_mobile = ekwa_banner_tag( $attrs['bgMobile'] ?? 'crop', array( 'crop', 'full', 'hide' ), 'crop' );
 	$thumb_id  = ekwa_page_banner_image_id( $attrs );
+	$m_mode    = ekwa_page_banner_mobile_mode( $attrs, $bg_render );
 
 	// A per-instance class derived from the attributes, so two banners configured
 	// identically share one class *and* one inlined <style> (the dedupe in
 	// ekwa_inline_get_style_inline() is keyed on the CSS hash), while two
 	// differently configured banners can never collide.
-	$scope_class = 'ekwa-pb-' . substr( md5( (string) wp_json_encode( $attrs ) ), 0, 8 );
+	//
+	// The mobile attributes are hashed only when set: WordPress fills in their
+	// defaults, and hashing those would have renamed every existing banner's class.
+	$hash_attrs = $attrs;
+	foreach ( ekwa_page_banner_mobile_defaults() as $key => $default ) {
+		if ( array_key_exists( $key, $hash_attrs ) && $hash_attrs[ $key ] === $default ) {
+			unset( $hash_attrs[ $key ] );
+		}
+	}
+	$scope_class = 'ekwa-pb-' . substr( md5( (string) wp_json_encode( $hash_attrs ) ), 0, 8 );
 
 	$classes = array( 'ekwa-page-banner', $scope_class );
 	if ( $thumb_id ) {
 		$classes[] = 'ekwa-page-banner--has-bg';
 		$classes[] = 'ekwa-page-banner--bg-' . $bg_render;
-		if ( 'hide' === $bg_mobile ) {
+		if ( '' !== $m_mode ) {
+			$classes[] = 'ekwa-page-banner--m-' . $m_mode;
+		} elseif ( 'hide' === $bg_mobile ) {
 			$classes[] = 'ekwa-page-banner--no-mobile-bg';
 		}
 	}
@@ -370,10 +689,15 @@ function ekwa_render_page_banner_block( $attrs, $content ) {
 	// the exact ladder the legacy banner and the <head> preload share, so the
 	// preloaded file and the painted file can't drift apart.
 	if ( $thumb_id && 'picture' === $bg_render ) {
-		$out .= ekwa_inner_banner_bg_picture( $thumb_id, array(
-			'mobile' => $bg_mobile,
-			'class'  => 'ekwa-page-banner__bg',
+		$sources = ekwa_page_banner_picture_sources( $thumb_id, $attrs, $m_mode, $bg_mobile );
+		$out    .= ekwa_inner_banner_bg_picture( $thumb_id, array(
+			'mobile'  => $bg_mobile,
+			'class'   => 'ekwa-page-banner__bg',
+			'sources' => $sources,
 		) );
+		if ( $sources && 'featured' === ( $attrs['bgSource'] ?? 'featured' ) ) {
+			ekwa_page_banner_preload_sources( $thumb_id, $sources );
+		}
 	}
 
 	// Overlay — only over an image, and only when it would tint anything.
@@ -421,6 +745,9 @@ function ekwa_render_page_banner_block( $attrs, $content ) {
 	if ( $thumb_id && 'css' === $bg_render ) {
 		$css .= ekwa_page_banner_bg_css( $thumb_id, $attrs, $scope_class );
 	}
+	// After the background rules, which it overrides on mobile; before the
+	// author's own CSS, which overrides it.
+	$css .= ekwa_page_banner_mobile_css( $attrs, $m_mode, $bg_render, $thumb_id, $scope_class );
 	$scoped_css = isset( $attrs['scopedCss'] ) ? (string) $attrs['scopedCss'] : '';
 	if ( function_exists( 'ekwa_css_decode_entities' ) ) {
 		$scoped_css = ekwa_css_decode_entities( $scoped_css );
