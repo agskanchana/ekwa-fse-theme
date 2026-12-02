@@ -73,18 +73,20 @@
 	color: var(--ekwa-mmenu-text, #fff);
 }
 
-/* Sub-page header. mmenu-light draws the title faded (opacity .4); a chosen
-   header color is shown at full strength (--ekwa-mmenu-navbar-opacity is
-   printed only then). The back arrow sits above the title's background. */
+/* Sub-page header. mmenu-light draws the title faded (opacity .4), which put
+   it at about 3.5:1 against the panel (WCAG needs 4.5:1), so it is shown at
+   full strength (3.5.19; before, only when a header color was chosen). To
+   fade it again: .ekwa-mobile-nav { --ekwa-mmenu-navbar-opacity: .4; }
+   The back arrow sits above the title's background. */
 .ekwa-mobile-nav.mm-spn.mm-spn--navbar::after {
 	background: var(--ekwa-mmenu-navbar-bg, transparent);
 	color: var(--ekwa-mmenu-navbar-text, inherit);
-	opacity: var(--ekwa-mmenu-navbar-opacity, .4);
+	opacity: var(--ekwa-mmenu-navbar-opacity, 1);
 }
 .ekwa-mobile-nav.mm-spn.mm-spn--navbar::before {
 	z-index: 1;
 	color: var(--ekwa-mmenu-navbar-text, inherit);
-	opacity: var(--ekwa-mmenu-navbar-opacity, .4);
+	opacity: var(--ekwa-mmenu-navbar-opacity, 1);
 }
 
 /* Item dividers are pseudo-element lines (mmenu-light: 1px currentColor at

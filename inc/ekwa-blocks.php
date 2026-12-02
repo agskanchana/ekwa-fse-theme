@@ -2266,6 +2266,8 @@ function ekwa_render_hamburger_menu_block( $attrs ) {
 	// mmenu-light fades its divider lines and sub-page header (opacity .15 /
 	// .4). A color someone picked is meant to be seen, so those draw at full
 	// strength — only when set, leaving the faded defaults alone otherwise.
+	// (The sub-page header is full strength by default since 3.5.19 — see
+	// blocks/ekwa-hamburger-menu/style.css; the variable is still printed.)
 	if ( '' !== $mmenu_color_map['--ekwa-mmenu-divider'] ) {
 		$mmenu_css .= '--ekwa-mmenu-divider-opacity:1;';
 	}
