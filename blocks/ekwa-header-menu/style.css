@@ -130,6 +130,58 @@
 	display: none; /* sub-menu uses ::after arrow instead */
 }
 
+/* ---- Flyouts at the viewport edge (3.5.26) ----
+   view.js measures a flyout when its parent is hovered or focused and, if it
+   would run off the screen, adds .ekwa-flyout-flip to the parent <li> so it
+   opens towards the other side. Nothing changes for flyouts that fit. */
+.ekwa-header-menu > .ekwa-flyout-flip > .sub-menu {
+	left: auto;
+	right: 0;
+}
+.ekwa-header-menu .sub-menu .ekwa-flyout-flip > .sub-menu {
+	left: auto;
+	right: 100%;
+}
+.ekwa-header-menu .sub-menu .ekwa-flyout-flip > a::after {
+	border-left: 0;
+	border-right: 5px solid currentColor;
+}
+
+/* ---- Right-to-left (3.5.26) ----
+   Flyouts open from the item's right edge and nested ones to the left; the
+   side arrow and caret spacing are mirrored. :where() keeps these at the
+   specificity of the rules they mirror, so the open state still wins. */
+:where([dir="rtl"]) .ekwa-header-menu .sub-menu {
+	left: auto;
+	right: 0;
+}
+:where([dir="rtl"]) .ekwa-header-menu .sub-menu .sub-menu {
+	right: 100%;
+	transform: translate(-8px, 0);
+}
+:where([dir="rtl"]) .ekwa-caret {
+	margin-left: 0;
+	margin-right: 4px;
+}
+:where([dir="rtl"]) .ekwa-header-menu .sub-menu .menu-item-has-children > a::after {
+	border-left: 0;
+	border-right: 5px solid currentColor;
+	margin-left: 0;
+	margin-right: 8px;
+}
+:where([dir="rtl"]) .ekwa-header-menu > .ekwa-flyout-flip > .sub-menu {
+	right: auto;
+	left: 0;
+}
+:where([dir="rtl"]) .ekwa-header-menu .sub-menu .ekwa-flyout-flip > .sub-menu {
+	right: auto;
+	left: 100%;
+}
+:where([dir="rtl"]) .ekwa-header-menu .sub-menu .ekwa-flyout-flip > a::after {
+	border-right: 0;
+	border-left: 5px solid currentColor;
+}
+
 /* ---- Mega menu panel ---- */
 .ekwa-megamenu {
 	position: absolute;

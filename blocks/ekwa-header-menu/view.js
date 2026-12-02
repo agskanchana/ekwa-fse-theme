@@ -72,6 +72,43 @@
 			}
 		} );
 
+		// A flyout that would run off the screen (a parent near the edge, a
+		// narrow or zoomed window, right-to-left) opens towards the other side:
+		// measured each time its parent is hovered or focused, outermost first,
+		// so a flipped parent is taken into account for its children.
+		var flipClass = 'ekwa-flyout-flip';
+		function place( li ) {
+			var sub = li.querySelector( ':scope > .sub-menu' );
+			if ( ! sub ) { return; }
+			var vw  = document.documentElement.clientWidth || window.innerWidth;
+			var rtl = window.getComputedStyle( li ).direction === 'rtl';
+			li.classList.remove( flipClass );
+			var a = sub.getBoundingClientRect();
+			var overA = rtl ? -a.left : a.right - vw;
+			if ( overA <= 0 ) { return; }
+			li.classList.add( flipClass );
+			var b = sub.getBoundingClientRect();
+			var overB = rtl ? b.right - vw : -b.left;
+			if ( overB > 0 && overA <= overB ) {
+				li.classList.remove( flipClass ); // Neither side fits: keep the one that overflows less.
+			}
+		}
+		var lastPlaced = null;
+		function placeChain( target ) {
+			var li = target && target.closest ? target.closest( '.menu-item-has-children' ) : null;
+			if ( ! li || li === lastPlaced || ! nav.contains( li ) ) { return; }
+			lastPlaced = li;
+			var chain = [];
+			while ( li && nav.contains( li ) ) {
+				chain.unshift( li );
+				li = li.parentElement ? li.parentElement.closest( '.menu-item-has-children' ) : null;
+			}
+			chain.forEach( place );
+		}
+		nav.addEventListener( 'mouseover', function ( e ) { placeChain( e.target ); } );
+		nav.addEventListener( 'focusin', function ( e ) { lastPlaced = null; placeChain( e.target ); } );
+		window.addEventListener( 'resize', function () { lastPlaced = null; } );
+
 		// Flyouts open on :hover OR :focus-within (see style.css). After a click,
 		// the focused link keeps its flyout open via :focus-within, so hovering a
 		// sibling would open a second flyout while the first lingers — they
