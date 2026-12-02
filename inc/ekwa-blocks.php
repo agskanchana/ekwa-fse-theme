@@ -3683,20 +3683,179 @@ function ekwa_render_policy_pages_block( $attrs ) {
 
 	$wrapper_attrs = get_block_wrapper_attributes( array( 'class' => 'ekwa-policy-pages' ) );
 
+	// The last copy the server fetched (refreshed in the background, never
+	// during this render), so the legal text is in the page even when the
+	// policy service is slow or unreachable, or JavaScript doesn't run.
+	$copy = ekwa_policy_pages_server_copy( $url, $policy_id );
+
 	$html  = '<div ' . $wrapper_attrs . '>';
-	$html .= '<div id="' . esc_attr( $uid ) . '"></div>';
+	$html .= '<div id="' . esc_attr( $uid ) . '">';
+	if ( '' !== $copy ) {
+		$html .= $copy;
+	} else {
+		$html .= '<noscript><p class="ekwa-policy-pages__status">'
+			. esc_html__( 'This policy needs JavaScript to load. Please enable JavaScript or contact us for a copy.', 'ekwa' )
+			. '</p></noscript>';
+	}
+	$html .= '</div>';
+
+	// The browser still asks the service for the current version and swaps it
+	// in. A plain GET (no Content-Type header, so no CORS preflight), a bounded
+	// wait, and only a successful response with policy HTML replaces anything.
+	// When it fails and there is no server copy, a visible message says so.
 	$html .= '<script>(function(){';
 	$html .= 'var c=document.getElementById(' . wp_json_encode( $uid ) . ');';
 	$html .= 'if(!c)return;';
-	$html .= 'fetch(' . wp_json_encode( $url ) . ',{method:"GET",headers:{"Content-Type":"application/json"},redirect:"follow"})';
-	$html .= '.then(function(r){return r.text();})';
-	$html .= '.then(function(t){try{c.innerHTML=JSON.parse(t);}catch(e){c.innerHTML=t;}})';
-	$html .= '.catch(function(e){if(window.console)console.log("ekwa-policy-pages error",e);});';
+	$html .= 'var u=' . wp_json_encode( $url ) . ',has=' . ( '' !== $copy ? 'true' : 'false' ) . ';';
+	$html .= 'var L=' . wp_json_encode( array(
+		'loading' => __( 'Loading the policy…', 'ekwa' ),
+		'failed'  => __( 'The policy could not be loaded right now.', 'ekwa' ),
+		'retry'   => __( 'Try again', 'ekwa' ),
+	) ) . ';';
+	$html .= 'function say(t,retry){var p=document.createElement("p");p.className="ekwa-policy-pages__status";p.setAttribute("role","status");p.textContent=t;';
+	$html .= 'if(retry){var b=document.createElement("button");b.type="button";b.className="ekwa-policy-pages__retry";b.textContent=L.retry;b.addEventListener("click",load);p.appendChild(document.createTextNode(" "));p.appendChild(b);}';
+	$html .= 'c.innerHTML="";c.appendChild(p);}';
+	$html .= 'function load(){';
+	$html .= 'if(!has)say(L.loading,false);';
+	$html .= 'var ac=window.AbortController?new AbortController():null,done=false;';
+	$html .= 'var tm=setTimeout(function(){if(ac)ac.abort();fail(new Error("timeout"));},15000);';
+	$html .= 'function fail(e){if(done)return;done=true;clearTimeout(tm);if(window.console)console.log("ekwa-policy-pages error",e);if(!has)say(L.failed,true);}';
+	$html .= 'fetch(u,ac?{signal:ac.signal}:{})';
+	$html .= '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();})';
+	$html .= '.then(function(t){var h=t;try{h=JSON.parse(t);}catch(e){}';
+	$html .= 'if(typeof h!=="string"||!h.replace(/<[^>]*>/g,"").trim())throw new Error("unexpected response");';
+	$html .= 'if(done)return;done=true;clearTimeout(tm);c.innerHTML=h;has=true;})';
+	$html .= '.catch(fail);}';
+	$html .= 'load();';
 	$html .= '})();</script>';
 	$html .= '</div>';
 
 	return $html;
 }
+
+/**
+ * The cached copy of a policy for the Policy Pages block, or ''.
+ *
+ * Copies live in one transient (90 days, renewed on every refresh), keyed by
+ * the request URL — the URL carries the practice details, so a settings
+ * change is a new key. When the exact copy is missing (details just changed)
+ * the newest copy of the same policy is served until the browser and the
+ * background refresh replace it.
+ * A copy older than a day, or a missing one, is refreshed by a one-off cron
+ * event; a failed refresh keeps the old copy and waits an hour before trying
+ * again. Nothing is fetched during the render itself.
+ *
+ * Opt out (browser-only loading, as before 3.5.16):
+ *   add_filter( 'ekwa_policy_pages_server_copy', '__return_false' );
+ *
+ * @param string $url       Policy service URL, as the browser requests it.
+ * @param string $policy_id The block's policy id.
+ * @return string Policy HTML (kses-filtered when it was stored) or ''.
+ */
+function ekwa_policy_pages_server_copy( $url, $policy_id ) {
+	if ( ! apply_filters( 'ekwa_policy_pages_server_copy', true, $policy_id ) ) {
+		return '';
+	}
+
+	$cache = get_transient( 'ekwa_policy_pages_cache' );
+	$cache = is_array( $cache ) ? $cache : array();
+	$key   = md5( $url );
+	$entry = isset( $cache[ $key ] ) && is_array( $cache[ $key ] ) ? $cache[ $key ] : array();
+
+	$fetched = (int) ( $entry['fetched'] ?? 0 );
+	$tried   = (int) ( $entry['tried'] ?? 0 );
+	$due     = ( time() - $fetched > DAY_IN_SECONDS ) && ( time() - $tried > HOUR_IN_SECONDS );
+
+	// Queue the refresh from front-end views only (not editor previews or REST).
+	$front = ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! wp_doing_cron();
+	if ( $due && $front ) {
+		$args = array( (string) $url, (string) $policy_id );
+		if ( ! wp_next_scheduled( 'ekwa_policy_pages_refresh', $args ) ) {
+			wp_schedule_single_event( time(), 'ekwa_policy_pages_refresh', $args );
+		}
+	}
+
+	$html = (string) ( $entry['html'] ?? '' );
+	if ( '' === $html ) {
+		$newest = 0;
+		foreach ( $cache as $other ) {
+			if ( is_array( $other ) && (string) ( $other['id'] ?? '' ) === (string) $policy_id
+				&& ! empty( $other['html'] ) && (int) ( $other['fetched'] ?? 0 ) > $newest ) {
+				$newest = (int) $other['fetched'];
+				$html   = (string) $other['html'];
+			}
+		}
+	}
+
+	return $html; // Stored kses-filtered.
+}
+
+/**
+ * Fetch a policy from the policy service and store it (cron callback).
+ *
+ * Accepts what the browser accepts: a JSON-encoded HTML string or raw HTML,
+ * from a 2xx response. Anything else (an error page, a JSON object, an empty
+ * body, a timeout) leaves the stored copy as it is and only notes the attempt.
+ *
+ * @param string $url       Policy service URL.
+ * @param string $policy_id The block's policy id.
+ * @return bool Whether a new copy was stored.
+ */
+function ekwa_policy_pages_refresh( $url, $policy_id = '' ) {
+	$url = (string) $url;
+	if ( 0 !== strpos( $url, 'https://policies.ekwa.com/wp-json/ws/v1/policy_page?' ) ) {
+		return false;
+	}
+
+	$html     = '';
+	$response = wp_remote_get( $url, array(
+		'timeout'     => 10,
+		'redirection' => 3,
+		'headers'     => array( 'Accept' => 'application/json, text/html;q=0.9' ),
+	) );
+	if ( ! is_wp_error( $response ) ) {
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = (string) wp_remote_retrieve_body( $response );
+		if ( $code >= 200 && $code < 300 && '' !== trim( $body ) ) {
+			$decoded = json_decode( $body, true );
+			if ( is_string( $decoded ) ) {
+				$html = $decoded;
+			} elseif ( null === $decoded && JSON_ERROR_NONE !== json_last_error() ) {
+				$html = $body; // Raw HTML, as the browser also accepts.
+			}
+			if ( '' === trim( wp_strip_all_tags( $html ) ) ) {
+				$html = '';
+			}
+		}
+	}
+
+	$cache = get_transient( 'ekwa_policy_pages_cache' );
+	$cache = is_array( $cache ) ? $cache : array();
+	$key   = md5( $url );
+	$entry = isset( $cache[ $key ] ) && is_array( $cache[ $key ] ) ? $cache[ $key ] : array();
+
+	$entry['id']    = (string) $policy_id;
+	$entry['tried'] = time();
+	if ( '' !== $html ) {
+		// Scripts and style blocks go whole (kses alone would leave their text).
+		$entry['html']    = wp_kses_post( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $html ) );
+		$entry['fetched'] = time();
+	}
+	unset( $cache[ $key ] );
+	$cache[ $key ] = $entry; // Most recently touched last.
+
+	// Keep the newest 20 (practice details change, old keys are left behind).
+	if ( count( $cache ) > 20 ) {
+		$cache = array_slice( $cache, -20, null, true );
+	}
+
+	// A cache, not site data: a transient, kept long past the daily refresh so
+	// the last good copy survives an outage of the policy service.
+	set_transient( 'ekwa_policy_pages_cache', $cache, 90 * DAY_IN_SECONDS );
+
+	return '' !== $html;
+}
+add_action( 'ekwa_policy_pages_refresh', 'ekwa_policy_pages_refresh', 10, 2 );
 
 
 /**
