@@ -344,3 +344,20 @@
 	fill: none;
 	flex-shrink: 0;
 }
+
+/* Print: the dock, its popups and the Services drawer are screen controls
+   (fixed, they would sit over the printed content); an open popup's scroll
+   lock must not clip the page. */
+@media print {
+	.ekwa-mobile-dock,
+	.ekwa-dock-popup,
+	#ekwa-mobile-services-nav,
+	.mm-ocd {
+		display: none !important;
+	}
+	body[style*="overflow: hidden"],
+	body[style*="overflow:hidden"],
+	body.mm-ocd-opened {
+		overflow: visible !important;
+	}
+}

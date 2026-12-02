@@ -135,3 +135,13 @@
 	height: 18px;
 	display: block;
 }
+
+/* Print: the drawer is a screen control; its scroll lock must not clip the page. */
+@media print {
+	.mm-ocd {
+		display: none !important;
+	}
+	body.mm-ocd-opened {
+		overflow: visible !important;
+	}
+}

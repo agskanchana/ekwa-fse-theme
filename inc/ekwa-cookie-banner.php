@@ -65,6 +65,9 @@ function ekwa_cookie_banner_output() {
 @media (prefers-reduced-motion:reduce){
 	.ekwa-cookie-banner{transition:opacity .15s ease;transform:none;}
 }
+@media print{
+	.ekwa-cookie-banner{display:none !important;}
+}
 </style>
 <script id="ekwa-cookie-banner-script">
 (function(){

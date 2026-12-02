@@ -18,3 +18,10 @@
 }
 .ekwa-scroll-top-btn:hover { filter: brightness(1.15); }
 .ekwa-scroll-top-btn svg { display: block; fill: none; }
+
+/* Print: a fixed screen control. */
+@media print {
+	.ekwa-scroll-top-btn {
+		display: none !important;
+	}
+}

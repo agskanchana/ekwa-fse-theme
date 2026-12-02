@@ -94,3 +94,14 @@
 	transition: background 0.2s;
 }
 .ekwa-search-overlay__close:hover { background: #f0f0f0; }
+
+/* Print: the overlay is a screen control; its scroll lock must not clip the page. */
+@media print {
+	.ekwa-search-overlay {
+		display: none !important;
+	}
+	body[style*="overflow: hidden"],
+	body[style*="overflow:hidden"] {
+		overflow: visible !important;
+	}
+}
