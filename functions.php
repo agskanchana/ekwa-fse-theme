@@ -1283,6 +1283,86 @@ function ekwa_setup() {
 add_action( 'after_setup_theme', 'ekwa_setup' );
 
 /**
+ * One <title> on block-template pages when Yoast SEO prints the title.
+ *
+ * Yoast prints its own <title> (wpseo_head, on wp_head) because the theme
+ * declares title-tag, and removes WordPress's title callbacks when it loads.
+ * WordPress then re-adds _block_template_render_title_tag while it resolves
+ * the block template (after Yoast ran), so every page printed two titles.
+ *
+ * Just before wp_head runs, when Yoast's head output is hooked, WordPress's
+ * callback is swapped for one that prints WordPress's title only if Yoast's
+ * head output contained none — so a page always ends with exactly one title,
+ * whatever Yoast is set to. Without Yoast nothing changes. Yoast's output is
+ * only observed (buffered and echoed unchanged), never edited.
+ *
+ * Opt out: add_filter( 'ekwa_single_document_title', '__return_false' );
+ */
+function ekwa_single_document_title() {
+	if ( ! function_exists( '_block_template_render_title_tag' )
+		|| 1 !== has_action( 'wp_head', '_block_template_render_title_tag' )
+		|| ! apply_filters( 'ekwa_single_document_title', true ) ) {
+		return;
+	}
+
+	// Yoast's head output (Front_End_Integration::call_wpseo_head) and its priority.
+	$yoast_priority = null;
+	global $wp_filter;
+	if ( isset( $wp_filter['wp_head'] ) && $wp_filter['wp_head'] instanceof WP_Hook ) {
+		foreach ( $wp_filter['wp_head']->callbacks as $priority => $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				$fn = $callback['function'] ?? null;
+				if ( is_array( $fn ) && isset( $fn[1] ) && 'call_wpseo_head' === $fn[1] ) {
+					$yoast_priority = (int) $priority;
+					break 2;
+				}
+			}
+		}
+	}
+	if ( null === $yoast_priority ) {
+		return;
+	}
+
+	remove_action( 'wp_head', '_block_template_render_title_tag', 1 );
+	add_action( 'wpseo_head', 'ekwa_single_document_title_observe_start', PHP_INT_MIN );
+	add_action( 'wpseo_head', 'ekwa_single_document_title_observe_end', PHP_INT_MAX );
+	// Added now, so it runs after Yoast's callback at the same priority.
+	add_action( 'wp_head', 'ekwa_single_document_title_fallback', max( 1, $yoast_priority ) );
+}
+add_action( 'wp_head', 'ekwa_single_document_title', 0 );
+
+/**
+ * Start observing Yoast's head output (wpseo_head, first).
+ */
+function ekwa_single_document_title_observe_start() {
+	ob_start();
+	$GLOBALS['ekwa_single_title_ob_level'] = ob_get_level();
+}
+
+/**
+ * Stop observing: note whether Yoast printed a <title>, echo its output as is.
+ */
+function ekwa_single_document_title_observe_end() {
+	$level = $GLOBALS['ekwa_single_title_ob_level'] ?? 0;
+	unset( $GLOBALS['ekwa_single_title_ob_level'] );
+	if ( ! $level || ob_get_level() !== $level ) {
+		return; // Unbalanced buffers in between: leave them alone; the fallback prints WordPress's title.
+	}
+	$out = (string) ob_get_clean();
+	$GLOBALS['ekwa_yoast_printed_title'] = (bool) preg_match( '/<title[\s>]/i', $out );
+	echo $out; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Yoast's own head output, unchanged.
+}
+
+/**
+ * Print WordPress's block-template title unless Yoast already printed one.
+ */
+function ekwa_single_document_title_fallback() {
+	if ( empty( $GLOBALS['ekwa_yoast_printed_title'] ) ) {
+		_block_template_render_title_tag();
+	}
+}
+
+/**
  * Register block pattern category.
  */
 function ekwa_register_pattern_categories() {
