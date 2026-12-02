@@ -105,9 +105,11 @@ function ekwa_mobile_number( $phone_number, $country_code_override = null ) {
 	// A trailing extension is not part of the number to dial.
 	$raw = preg_replace( '/\s*(?:(?<![a-z])(?:ext(?:ension)?|x)\.?|#)\s*[:.]?\s*\d{1,6}\s*$/i', '', $raw );
 
-	// Written in international form: a "+" before the first digit. The "(0)"
-	// in "+44 (0)20 …" is the trunk prefix, never dialled from abroad.
-	$international = (bool) preg_match( '/^[^0-9]*\+/', $raw );
+	// Written in international form: a "+" directly before the first digit
+	// ("+44 20 …", "Tel: +1 561 …", "+(44) …"), not a "+" inside a label
+	// ("Call + Text: (561) …"). The "(0)" in "+44 (0)20 …" is the trunk
+	// prefix, never dialled from abroad.
+	$international = (bool) preg_match( '/^[^0-9+]*\+\s*\(?\s*\d/', $raw );
 	if ( $international ) {
 		$raw = preg_replace( '/\(\s*0\s*\)/', '', $raw );
 	}
