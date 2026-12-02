@@ -77,17 +77,33 @@
 		// measured each time its parent is hovered or focused, outermost first,
 		// so a flipped parent is taken into account for its children.
 		var flipClass = 'ekwa-flyout-flip';
+		// Where a flyout will sit once open: its box without the horizontal
+		// part of the slide-in transforms (its own and its parent flyouts'),
+		// which are mid-animation when it is measured.
+		function settledRect( sub ) {
+			var r  = sub.getBoundingClientRect();
+			var tx = 0;
+			for ( var el = sub; el && el !== nav; el = el.parentElement ) {
+				var t = window.getComputedStyle( el ).transform;
+				var m = t && t !== 'none' ? /^matrix(3d)?\(([^)]*)\)$/.exec( t ) : null;
+				if ( m ) {
+					var v = m[2].split( ',' );
+					tx += parseFloat( v[ m[1] ? 12 : 4 ] ) || 0;
+				}
+			}
+			return { left: r.left - tx, right: r.right - tx };
+		}
 		function place( li ) {
 			var sub = li.querySelector( ':scope > .sub-menu' );
 			if ( ! sub ) { return; }
 			var vw  = document.documentElement.clientWidth || window.innerWidth;
 			var rtl = window.getComputedStyle( li ).direction === 'rtl';
 			li.classList.remove( flipClass );
-			var a = sub.getBoundingClientRect();
+			var a = settledRect( sub );
 			var overA = rtl ? -a.left : a.right - vw;
 			if ( overA <= 0 ) { return; }
 			li.classList.add( flipClass );
-			var b = sub.getBoundingClientRect();
+			var b = settledRect( sub );
 			var overB = rtl ? b.right - vw : -b.left;
 			if ( overB > 0 && overA <= overB ) {
 				li.classList.remove( flipClass ); // Neither side fits: keep the one that overflows less.
