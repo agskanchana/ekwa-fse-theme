@@ -1547,3 +1547,31 @@ function ekwa_svg_media_library_display() {
 	</style>';
 }
 add_action( 'admin_head', 'ekwa_svg_media_library_display' );
+
+/**
+ * Keep the REST users list from visitors who are not logged in.
+ *
+ * /wp-json/wp/v2/users answers anyone with every author's id, name and login
+ * slug (the slug is the login name on most sites) — a free username list for
+ * password guessing. The routes are removed for logged-out requests only:
+ * logged-in users (the block editor's author picker, application passwords)
+ * keep them exactly as before. Posts still link to their author; an anonymous
+ * ?_embed simply comes back without the author object.
+ *
+ * Opt out: add_filter( 'ekwa_rest_hide_users_from_visitors', '__return_false' );
+ *
+ * @param array $endpoints REST routes.
+ * @return array
+ */
+function ekwa_rest_hide_users_from_visitors( $endpoints ) {
+	if ( is_user_logged_in() || ! apply_filters( 'ekwa_rest_hide_users_from_visitors', true ) ) {
+		return $endpoints;
+	}
+	foreach ( array_keys( $endpoints ) as $route ) {
+		if ( '/wp/v2/users' === $route || 0 === strpos( $route, '/wp/v2/users/' ) ) {
+			unset( $endpoints[ $route ] );
+		}
+	}
+	return $endpoints;
+}
+add_filter( 'rest_endpoints', 'ekwa_rest_hide_users_from_visitors' );
