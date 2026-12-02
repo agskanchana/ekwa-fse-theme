@@ -3728,7 +3728,7 @@ function ekwa_render_policy_pages_block( $attrs ) {
 	$html .= 'fetch(u,ac?{signal:ac.signal}:{})';
 	$html .= '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();})';
 	$html .= '.then(function(t){var h=t;try{h=JSON.parse(t);}catch(e){}';
-	$html .= 'if(typeof h!=="string"||!h.replace(/<[^>]*>/g,"").trim())throw new Error("unexpected response");';
+	$html .= 'if(typeof h!=="string"||/<(?:html|head|body)[\s>]|<!doctype/i.test(h)||h.replace(/<[^>]*>/g,"").trim().length<200)throw new Error("unexpected response");';
 	$html .= 'if(done)return;done=true;clearTimeout(tm);c.innerHTML=h;has=true;})';
 	$html .= '.catch(fail);}';
 	$html .= 'load();';
@@ -3742,10 +3742,10 @@ function ekwa_render_policy_pages_block( $attrs ) {
  * The cached copy of a policy for the Policy Pages block, or ''.
  *
  * Copies live in one transient (90 days, renewed on every refresh), keyed by
- * the request URL — the URL carries the practice details, so a settings
- * change is a new key. When the exact copy is missing (details just changed)
- * the newest copy of the same policy is served until the browser and the
- * background refresh replace it.
+ * the request URL — the URL carries the practice details and the phone (the
+ * tracking number for ad visitors), so only a copy fetched for exactly this
+ * URL is ever served; after a settings change the page has no copy until the
+ * background refresh fetches one (the browser still loads it meanwhile).
  * A copy older than a day, or a missing one, is refreshed by a one-off cron
  * event; a failed refresh keeps the old copy and waits an hour before trying
  * again. Nothing is fetched during the render itself.
@@ -3780,27 +3780,36 @@ function ekwa_policy_pages_server_copy( $url, $policy_id ) {
 		}
 	}
 
-	$html = (string) ( $entry['html'] ?? '' );
-	if ( '' === $html ) {
-		$newest = 0;
-		foreach ( $cache as $other ) {
-			if ( is_array( $other ) && (string) ( $other['id'] ?? '' ) === (string) $policy_id
-				&& ! empty( $other['html'] ) && (int) ( $other['fetched'] ?? 0 ) > $newest ) {
-				$newest = (int) $other['fetched'];
-				$html   = (string) $other['html'];
-			}
-		}
-	}
+	return (string) ( $entry['html'] ?? '' ); // Stored kses-filtered.
+}
 
-	return $html; // Stored kses-filtered.
+/**
+ * Whether a response from the policy service is a policy worth showing.
+ *
+ * The service answers with the policy as a JSON-encoded HTML fragment. A
+ * whole HTML document (a maintenance page, a captive portal, a host's error
+ * page sent with 200) or a short message is not a policy and never replaces
+ * a stored copy. Mirrored in the block's inline script.
+ *
+ * @param string $html Candidate policy HTML.
+ * @return bool
+ */
+function ekwa_policy_pages_is_policy( $html ) {
+	$html = (string) $html;
+	if ( preg_match( '/<(?:html|head|body)[\s>]|<!doctype/i', $html ) ) {
+		return false;
+	}
+	return strlen( trim( wp_strip_all_tags( $html ) ) ) >= 200;
 }
 
 /**
  * Fetch a policy from the policy service and store it (cron callback).
  *
  * Accepts what the browser accepts: a JSON-encoded HTML string or raw HTML,
- * from a 2xx response. Anything else (an error page, a JSON object, an empty
- * body, a timeout) leaves the stored copy as it is and only notes the attempt.
+ * from a 2xx response, that passes ekwa_policy_pages_is_policy(). Anything
+ * else (an error or maintenance page, a JSON object, a short message, an
+ * empty body, a timeout) leaves the stored copy as it is and only notes the
+ * attempt.
  *
  * @param string $url       Policy service URL.
  * @param string $policy_id The block's policy id.
@@ -3828,7 +3837,7 @@ function ekwa_policy_pages_refresh( $url, $policy_id = '' ) {
 			} elseif ( null === $decoded && JSON_ERROR_NONE !== json_last_error() ) {
 				$html = $body; // Raw HTML, as the browser also accepts.
 			}
-			if ( '' === trim( wp_strip_all_tags( $html ) ) ) {
+			if ( ! ekwa_policy_pages_is_policy( $html ) ) {
 				$html = '';
 			}
 		}
