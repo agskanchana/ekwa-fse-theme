@@ -2482,8 +2482,11 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 
 		$city = '';
 		$parts = array();
+		// Ekwa Settings saves the street as `street`; `street_address` is
+		// still read for any row that carries that older key instead.
+		$street = ! empty( $loc['street'] ) ? $loc['street'] : ( $loc['street_address'] ?? '' );
 		if ( ! empty( $loc['city'] ) )           { $city = $loc['city']; }
-		if ( ! empty( $loc['street_address'] ) ) { $parts[] = $loc['street_address']; }
+		if ( ! empty( $street ) )                { $parts[] = $street; }
 		if ( ! empty( $loc['city'] ) )           { $parts[] = $loc['city']; }
 		if ( ! empty( $loc['state'] ) )          { $parts[] = $loc['state']; }
 		if ( ! empty( $loc['zip'] ) )            { $parts[] = $loc['zip']; }
