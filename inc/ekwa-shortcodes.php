@@ -80,6 +80,19 @@ add_action( 'template_redirect', 'ekwa_ad_tracking_nocache', 0 );
  *     (pass just the digits, e.g. '44' for UK → produces +44…).
  *     Pass an empty string to suppress any country-code prefix entirely.
  *
+ * Numbers that are already complete are left whole (3.5.15):
+ *   - A number written with a leading "+" keeps its own country code and
+ *     gets nothing added: "+44 20 7946 0958" → +442079460958 on a US site,
+ *     "+1 (561) 786-5227" → +15617865227. (Before, the "+" was stripped and
+ *     the site's code added again: +1442079460958, +115617865227.)
+ *   - With the +1 code, an 11-digit number that already starts with 1
+ *     ("1-561-786-5227") is not given a second 1.
+ *   - A trailing extension ("ext. 12", "x12", "#12") is left out of the dial
+ *     digits instead of being glued onto the number.
+ *   - An explicit $country_code_override ('44', or '' for none) still only
+ *     decides what is added to a number without its own "+" code.
+ * Ten-digit numbers and every other shape produce exactly what they did.
+ *
  * @param  string      $phone_number       Raw phone number string.
  * @param  string|null $country_code_override  Digits of the country code to
  *                                             force, '' to suppress, null to
@@ -87,11 +100,28 @@ add_action( 'template_redirect', 'ekwa_ad_tracking_nocache', 0 );
  * @return string  Dialable number suitable for a tel: href.
  */
 function ekwa_mobile_number( $phone_number, $country_code_override = null ) {
+	$raw = (string) $phone_number;
+
+	// A trailing extension is not part of the number to dial.
+	$raw = preg_replace( '/\s*(?:(?<![a-z])(?:ext(?:ension)?|x)\.?|#)\s*[:.]?\s*\d{1,6}\s*$/i', '', $raw );
+
+	// Written in international form: a "+" before the first digit. The "(0)"
+	// in "+44 (0)20 …" is the trunk prefix, never dialled from abroad.
+	$international = (bool) preg_match( '/^[^0-9]*\+/', $raw );
+	if ( $international ) {
+		$raw = preg_replace( '/\(\s*0\s*\)/', '', $raw );
+	}
+
 	// Strip everything except digits.
-	$digits = preg_replace( '/[^0-9]/', '', $phone_number );
+	$digits = preg_replace( '/[^0-9]/', '', $raw );
 
 	if ( '' === $digits ) {
 		return '';
+	}
+
+	// The number already carries its country code — keep it as written.
+	if ( $international ) {
+		return '+' . $digits;
 	}
 
 	// Determine the country code to prefix.
@@ -105,6 +135,10 @@ function ekwa_mobile_number( $phone_number, $country_code_override = null ) {
 	}
 
 	if ( '' !== $code ) {
+		// North American numbers written with their leading 1 (11 digits).
+		if ( '1' === $code && preg_match( '/^1\d{10}$/', $digits ) ) {
+			return '+' . $digits;
+		}
 		return '+' . $code . $digits;
 	}
 
