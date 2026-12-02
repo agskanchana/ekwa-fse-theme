@@ -131,16 +131,31 @@ else the theme file), `ekwa_site_audit_parse()` (blocks → text, links, images)
   are flagged with the address they should have.
 - The block sets in `ekwa_site_audit_block_sets()` (layout / text / page
   furniture) are localized to the editor script — change them in PHP only.
-- **QA snapshot is read-only by construction:** while it runs, every SQL
-  statement but SELECT/SHOW/DESCRIBE/EXPLAIN/SET is dropped (`query` filter),
-  outgoing HTTP and mail are refused, and transients bypass an external object
-  cache so they hit the guard too — whatever was refused is listed in
-  `meta.blocked_writes` / `blocked_http`. It needs that because it runs other
-  code: the home page's `wp_head` callbacks (one at a time, the way `WP_Hook`
-  would — `WP_Hook` is final), single template-part blocks, the cookie banner.
-  Everything the head render touches (main query, current user, `wp_head` /
-  `wpseo_head` hooks, template globals) is put back. A REST request's main
-  query is never "home" in `WP_Query`, so the front page is queried by id.
+- **QA snapshot is read-only by construction:** while it runs, only reads
+  reach the database (`query` filter, `ekwa_qa_snapshot_is_read()`: SHOW, and
+  SELECT / WITH / EXPLAIN / DESCRIBE with no write keyword outside quotes, no
+  `INTO OUTFILE`, no `/*!` comment; SET only for the session and never
+  `sql_mode`; the statement is scanned character by character — no regex to
+  fail on a long string — reading quotes the way the connection's `sql_mode`
+  does, taken when the guard starts), outgoing HTTP
+  and mail are refused, and transients bypass an external object cache so
+  they hit the guard too — whatever was refused is listed in
+  `meta.blocked_writes` / `blocked_http`. The theme's own file caches check
+  `ekwa_qa_snapshot_is_running()` and skip building (the minified child
+  stylesheet does); other plugins' file or object-cache writes cannot be
+  stopped. It needs all that because it runs other code: the home page's
+  `wp_head` (WP_Hook's own loop run inside the hook through a bound closure —
+  `WP_Hook` is final — so additions/removals during the run, `doing_action()`,
+  `current_priority()` and the `all` hook behave as on the page; output read
+  from one buffer so a callback's own buffer still works; what a callback
+  flushes or cleans out of it is kept in order by its output handler, and an
+  outer buffer catches anything printed after a callback closes it — nothing
+  reaches the JSON response), single
+  template-part blocks, the cookie banner. Everything the head render touches
+  (main query, current user, `wp_head` / `wpseo_head` hooks, template and
+  post-data globals, script/style queues — an absent global removed again) is
+  put back. A REST request's main query is never "home" in `WP_Query`, so the
+  front page is queried by id.
 
 ### Testing notes
 

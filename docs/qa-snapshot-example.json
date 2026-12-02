@@ -3,7 +3,7 @@
   "generated_gmt": "2026-12-02T15:17:22Z",
   "theme": {
     "name": "Ekwa",
-    "version": "3.5.29",
+    "version": "3.5.30",
     "child_theme": "Ekwa Child",
     "child_theme_version": "1.0.0",
     "blog_public": true,
@@ -129,7 +129,7 @@
         {
           "type": "author",
           "kind": "author",
-          "items": null,
+          "items": 1,
           "url": "https://www.example-dental.com/author-sitemap.xml"
         }
       ]

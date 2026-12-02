@@ -513,6 +513,12 @@ function ekwa_perf_build_minified_child_style( $source, $mtime ) {
 		return $cache['url'] . '/' . $file;
 	}
 
+	// The QA snapshot renders the head without writing anything: that render
+	// keeps the original file, the next page view builds the copy.
+	if ( function_exists( 'ekwa_qa_snapshot_is_running' ) && ekwa_qa_snapshot_is_running() ) {
+		return '';
+	}
+
 	if ( ! wp_mkdir_p( $cache['dir'] ) ) {
 		return '';
 	}

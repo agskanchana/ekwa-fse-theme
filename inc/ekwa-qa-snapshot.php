@@ -88,10 +88,22 @@ function ekwa_qa_snapshot_rest() {
  * @return array State for ekwa_qa_snapshot_guard_end().
  */
 function ekwa_qa_snapshot_guard_start() {
+	global $wpdb;
+
+	// How this connection reads quoted text; the guard reads it the same way.
+	$mode    = is_object( $wpdb ) ? strtoupper( (string) $wpdb->get_var( 'SELECT @@SESSION.sql_mode' ) ) : '';
+	$escapes = '\'"';
+	if ( false !== strpos( $mode, 'NO_BACKSLASH_ESCAPES' ) ) {
+		$escapes = '';
+	} elseif ( false !== strpos( $mode, 'ANSI_QUOTES' ) ) {
+		$escapes = '\'';
+	}
+
 	$GLOBALS['ekwa_qa_snapshot_blocked'] = array(
-		'writes' => array(),
-		'http'   => array(),
-		'mail'   => 0,
+		'writes'  => array(),
+		'http'    => array(),
+		'mail'    => 0,
+		'escapes' => $escapes,
 	);
 	add_filter( 'query', 'ekwa_qa_snapshot_filter_query', PHP_INT_MAX );
 	add_filter( 'pre_http_request', 'ekwa_qa_snapshot_filter_http', PHP_INT_MAX, 3 );
@@ -126,6 +138,154 @@ function ekwa_qa_snapshot_guard_end( $state ) {
 }
 
 /**
+ * Whether the snapshot is being built (its guard is on). Code that writes
+ * files or caches of its own can skip that while this is true.
+ *
+ * @return bool
+ */
+function ekwa_qa_snapshot_is_running() {
+	return isset( $GLOBALS['ekwa_qa_snapshot_blocked'] );
+}
+
+/**
+ * Whether one SQL statement only reads: SHOW; SELECT / WITH / EXPLAIN /
+ * DESCRIBE with no write keyword in its code (EXPLAIN ANALYZE runs its
+ * statement, MySQL 8 has WITH … DELETE, SELECT … INTO OUTFILE writes a file);
+ * or a SET that changes nothing beyond this connection (and not sql_mode,
+ * which decides how quoted text is read). Quoted text is read the way this
+ * connection's sql_mode reads it (NO_BACKSLASH_ESCAPES, ANSI_QUOTES), taken
+ * when the guard starts. An executable comment ("/*! … *\/"), unterminated
+ * quotes or comments, or a pattern that fails count as writes: refused, and
+ * reported like one.
+ *
+ * @param string      $query
+ * @param string|null $escapes Quote characters inside which a backslash
+ *                             escapes; null: as the guard found the connection.
+ * @return bool
+ */
+function ekwa_qa_snapshot_is_read( $query, $escapes = null ) {
+	if ( null === $escapes ) {
+		$escapes = isset( $GLOBALS['ekwa_qa_snapshot_blocked']['escapes'] ) ? (string) $GLOBALS['ekwa_qa_snapshot_blocked']['escapes'] : '\'"';
+	}
+	$code = ekwa_qa_snapshot_sql_code( (string) $query, $escapes );
+	return null !== $code && ekwa_qa_snapshot_sql_code_reads( $code );
+}
+
+/**
+ * The code of a statement: quoted text, quoted names and comments each
+ * replaced by a space. Read character by character (no pattern to fail on a
+ * long string). Null for an executable comment or anything unterminated.
+ *
+ * @param string $sql
+ * @param string $escapes Quote characters inside which a backslash escapes
+ *                        the next character (both ' and " in MySQL's default mode).
+ * @return string|null
+ */
+function ekwa_qa_snapshot_sql_code( $sql, $escapes ) {
+	$out = '';
+	$len = strlen( $sql );
+	$i   = 0;
+	while ( $i < $len ) {
+		$plain = strcspn( $sql, "'\"`/#-", $i );
+		$out  .= substr( $sql, $i, $plain );
+		$i    += $plain;
+		if ( $i >= $len ) {
+			break;
+		}
+		$c    = $sql[ $i ];
+		$next = $i + 1 < $len ? $sql[ $i + 1 ] : '';
+		if ( "'" === $c || '"' === $c || '`' === $c ) {
+			$stops = $c . ( '`' !== $c && false !== strpos( $escapes, $c ) ? '\\' : '' );
+			$j     = $i + 1;
+			while ( true ) {
+				if ( $j >= $len ) {
+					return null;
+				}
+				$j += strcspn( $sql, $stops, $j );
+				if ( $j >= $len ) {
+					return null;
+				}
+				if ( $c !== $sql[ $j ] ) {
+					$j += 2; // A backslash and the character it escapes.
+					continue;
+				}
+				if ( $j + 1 < $len && $c === $sql[ $j + 1 ] ) {
+					$j += 2; // A doubled quote.
+					continue;
+				}
+				break;
+			}
+			$out .= ' ';
+			$i    = $j + 1;
+		} elseif ( '/' === $c && '*' === $next ) {
+			$after = (string) substr( $sql, $i + 2, 2 );
+			if ( '' !== $after && ( '!' === $after[0] || 0 === strncasecmp( $after, 'M!', 2 ) ) ) {
+				return null;
+			}
+			$end = strpos( $sql, '*/', $i + 2 );
+			if ( false === $end ) {
+				return null;
+			}
+			$out .= ' ';
+			$i    = $end + 2;
+		} elseif ( '#' === $c || ( '-' === $c && '-' === $next && ( $i + 2 >= $len || ctype_space( $sql[ $i + 2 ] ) || ctype_cntrl( $sql[ $i + 2 ] ) ) ) ) {
+			$end  = strpos( $sql, "\n", $i );
+			$out .= ' ';
+			$i    = false === $end ? $len : $end + 1;
+		} else {
+			$out .= $c;
+			++$i;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Whether statement code (see ekwa_qa_snapshot_sql_code()) only reads.
+ *
+ * @param string $code
+ * @return bool
+ */
+function ekwa_qa_snapshot_sql_code_reads( $code ) {
+	$code = ltrim( $code, " \t\n\r\0\x0B\x0C(" );
+	if ( 1 !== preg_match( '/^(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|SET)\b/i', $code, $m ) ) {
+		return false;
+	}
+	$verb = strtoupper( $m[1] );
+	if ( 'SHOW' === $verb ) {
+		return true;
+	}
+	// Locking reads are reads.
+	$code = preg_replace( '/\bFOR\s+UPDATE\b|\bLOCK\s+IN\s+SHARE\s+MODE\b/i', ' ', $code );
+	if ( ! is_string( $code ) ) {
+		return false;
+	}
+	// 0 = no write keyword; 1 = one; false = the pattern failed.
+	if ( 0 !== preg_match( '/\b(?:INSERT|REPLACE)\b(?!\s*\()|\b(?:UPDATE|DELETE|CREATE|DROP|ALTER|TRUNCATE|RENAME|GRANT|REVOKE)\b|\bINTO\s+(?:OUTFILE|DUMPFILE)\b/i', $code ) ) {
+		return false;
+	}
+	// SET: every assignment only for this connection (a comma starts the
+	// next one), no statement wrapper, no transaction, autocommit or
+	// sql_mode change.
+	if ( 'SET' === $verb && 0 !== preg_match( '/^SET\s+(?:STATEMENT|PASSWORD|ROLE|DEFAULT\s+ROLE|RESOURCE\s+GROUP|TRANSACTION)\b|(?:^SET|,)\s*(?:GLOBAL|PERSIST|PERSIST_ONLY)\b|@@(?:GLOBAL|PERSIST|PERSIST_ONLY)\b|\b(?:AUTOCOMMIT|SQL_MODE)\b/i', $code ) ) {
+		return false;
+	}
+	return true;
+}
+
+/**
+ * A statement without its leading whitespace, comments and parentheses (for
+ * naming a refused one).
+ *
+ * @param string $query
+ * @return string
+ */
+function ekwa_qa_snapshot_sql_head( $query ) {
+	$head = preg_replace( '~^(?:\s+|/\*.*?\*/|(?:--[ \t]|#)[^\n]*(?:\n|$)|\()+~s', '', (string) $query );
+	return is_string( $head ) ? $head : ltrim( (string) $query );
+}
+
+/**
  * `query` filter: let reads through, drop everything else (an empty query
  * makes wpdb return false without touching the database).
  *
@@ -136,10 +296,10 @@ function ekwa_qa_snapshot_filter_query( $query ) {
 	if ( ! is_string( $query ) || '' === trim( $query ) ) {
 		return $query;
 	}
-	$head = ltrim( (string) preg_replace( '#^(?:\s*/\*.*?\*/)+#s', '', $query ) );
-	if ( preg_match( '/^\(?\s*(?:SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|SET)\b/i', $head ) ) {
+	if ( ekwa_qa_snapshot_is_read( $query ) ) {
 		return $query;
 	}
+	$head = ekwa_qa_snapshot_sql_head( $query );
 	// "INSERT wp_yoast_indexable" — statement and table, never the values.
 	if ( preg_match( '/^(\w+)(?:\s+(?:LOW_PRIORITY|DELAYED|HIGH_PRIORITY|IGNORE|INTO|FROM|TABLE|IF\s+NOT\s+EXISTS|IF\s+EXISTS))*\s+`?([\w.$]+)`?/i', $head, $m ) ) {
 		$what = strtoupper( $m[1] ) . ' ' . $m[2];
@@ -433,11 +593,92 @@ function ekwa_qa_snapshot_post_count( $type ) {
 }
 
 /**
+ * A Yoast sitemap provider without running its constructor (the post type
+ * provider's hooks save_post), or null when Yoast does not have it.
+ *
+ * @param string $class
+ * @return object|null
+ */
+function ekwa_qa_snapshot_yoast_provider( $class ) {
+	if ( ! class_exists( $class ) ) {
+		return null;
+	}
+	try {
+		return ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
+	} catch ( Throwable $e ) {
+		return null;
+	}
+}
+
+/**
+ * Call a protected method of a Yoast provider (its own queries, so the
+ * numbers are the ones its sitemap index uses). Null when it is missing.
+ *
+ * @param object|null $provider
+ * @param string      $method
+ * @param array       $args
+ * @return mixed|null
+ */
+function ekwa_qa_snapshot_yoast_call( $provider, $method, $args ) {
+	if ( ! is_object( $provider ) || ! method_exists( $provider, $method ) ) {
+		return null;
+	}
+	$call = Closure::bind(
+		function ( $method, $args ) {
+			return call_user_func_array( array( $this, $method ), $args );
+		},
+		$provider,
+		get_class( $provider )
+	);
+	return $call( $method, $args );
+}
+
+/**
+ * How many authors Yoast's author sitemap would list (null: cannot tell).
+ * Its get_index_links() first stamps eligible users with
+ * _yoast_wpseo_profile_updated and then reads only stamped ones; the same
+ * users are counted here without the stamp.
+ *
+ * @return int|null
+ */
+function ekwa_qa_snapshot_yoast_author_count() {
+	$args = ekwa_qa_snapshot_yoast_call(
+		ekwa_qa_snapshot_yoast_provider( 'WPSEO_Author_Sitemap_Provider' ),
+		'apply_author_eligibility_filter',
+		array(
+			array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					'relation' => 'OR',
+					array(
+						'key'     => 'wpseo_noindex_author',
+						'value'   => 'on',
+						'compare' => '!=',
+					),
+					array(
+						'key'     => 'wpseo_noindex_author',
+						'compare' => 'NOT EXISTS',
+					),
+				),
+			),
+		)
+	);
+	if ( ! is_array( $args ) ) {
+		return null;
+	}
+	if ( has_filter( 'wpseo_sitemap_exclude_author' ) ) {
+		return count( (array) apply_filters( 'wpseo_sitemap_exclude_author', get_users( $args ) ) );
+	}
+	$args['fields'] = 'ID';
+	return count( (array) get_users( $args ) );
+}
+
+/**
  * The sitemaps Yoast lists in sitemap_index.xml — its own rules
- * (WPSEO_Post_Type_Sitemap_Provider::is_valid_post_type(),
- * WPSEO_Taxonomy_Sitemap_Provider::is_valid_taxonomy(), the author provider's
- * handles_type()), its filters, and no sitemap for a type with nothing in it.
- * Worked out without building them (the author provider writes user meta).
+ * (WPSEO_Post_Type_Sitemap_Provider::is_valid_post_type() and its count
+ * query, WPSEO_Taxonomy_Sitemap_Provider::is_valid_taxonomy(), the author
+ * provider's handles_type() and eligibility), its filters, and no sitemap for
+ * a type with nothing in it. Worked out without building them (the author
+ * provider writes user meta).
  *
  * @return array
  */
@@ -447,16 +688,25 @@ function ekwa_qa_snapshot_yoast_sitemap() {
 	$types   = array();
 
 	if ( $enabled ) {
-		foreach ( get_post_types( array( 'public' => true ), 'names' ) as $type ) {
-			if ( class_exists( 'WPSEO_Post_Type' ) && method_exists( 'WPSEO_Post_Type', 'is_post_type_accessible' ) && method_exists( 'WPSEO_Post_Type', 'is_post_type_indexable' ) ) {
-				$valid = WPSEO_Post_Type::is_post_type_accessible( $type ) && WPSEO_Post_Type::is_post_type_indexable( $type );
+		$provider = ekwa_qa_snapshot_yoast_provider( 'WPSEO_Post_Type_Sitemap_Provider' );
+		$list     = class_exists( 'WPSEO_Post_Type' ) && method_exists( 'WPSEO_Post_Type', 'get_accessible_post_types' )
+			? (array) WPSEO_Post_Type::get_accessible_post_types()
+			: get_post_types( array( 'public' => true ), 'names' );
+		foreach ( array_values( $list ) as $type ) {
+			if ( $provider && method_exists( $provider, 'is_valid_post_type' ) ) {
+				$valid = $provider->is_valid_post_type( $type );
+			} elseif ( class_exists( 'WPSEO_Post_Type' ) && method_exists( 'WPSEO_Post_Type', 'is_post_type_accessible' ) && method_exists( 'WPSEO_Post_Type', 'is_post_type_indexable' ) ) {
+				$valid = WPSEO_Post_Type::is_post_type_accessible( $type ) && WPSEO_Post_Type::is_post_type_indexable( $type )
+					&& ! apply_filters( 'wpseo_sitemap_exclude_post_type', false, $type );
 			} else {
-				$valid = ! $g( 'noindex-' . $type, false );
+				$valid = ! $g( 'noindex-' . $type, false ) && ! apply_filters( 'wpseo_sitemap_exclude_post_type', false, $type );
 			}
-			if ( ! $valid || apply_filters( 'wpseo_sitemap_exclude_post_type', false, $type ) ) {
+			if ( ! $valid ) {
 				continue;
 			}
-			$count = ekwa_qa_snapshot_post_count( $type );
+			// Yoast's count: published, no password, a real date.
+			$count = ekwa_qa_snapshot_yoast_call( $provider, 'get_post_type_count', array( $type ) );
+			$count = null === $count ? ekwa_qa_snapshot_post_count( $type ) : (int) $count;
 			if ( $count > 0 ) {
 				$types[] = array( 'type' => (string) $type, 'kind' => 'post_type', 'items' => $count, 'url' => home_url( '/' . $type . '-sitemap.xml' ) );
 			}
@@ -481,8 +731,12 @@ function ekwa_qa_snapshot_yoast_sitemap() {
 		}
 
 		if ( ! $g( 'disable-author', false ) && ! $g( 'noindex-author-wpseo', false ) ) {
-			// Yoast lists it when at least one author qualifies; not counted here.
-			$types[] = array( 'type' => 'author', 'kind' => 'author', 'items' => null, 'url' => home_url( '/author-sitemap.xml' ) );
+			// Listed when at least one author qualifies (null: Yoast's rules
+			// for that could not be read, so it may or may not be listed).
+			$authors = ekwa_qa_snapshot_yoast_author_count();
+			if ( null === $authors || $authors > 0 ) {
+				$types[] = array( 'type' => 'author', 'kind' => 'author', 'items' => $authors, 'url' => home_url( '/author-sitemap.xml' ) );
+			}
 		}
 	}
 
@@ -1470,7 +1724,9 @@ function ekwa_qa_snapshot_dock_phone( $locations, $adsense, $parts ) {
 			$single = 'locations[' . $count . '].' . ( $pe ? 'phone_existing' : 'phone_new' );
 		}
 	}
-	if ( $count > 1 || ( 1 === $count && $both ) ) {
+	// Since 3.5.25 a Call popup with no number in it is left out, unless a
+	// site switched that off.
+	if ( ( $count > 1 || ( 1 === $count && $both ) ) && ( $fields || ! apply_filters( 'ekwa_mobile_dock_hide_unavailable', true ) ) ) {
 		$mode  = 'popup';
 		$field = null;
 	} elseif ( 1 === $total ) {
@@ -1744,21 +2000,34 @@ function ekwa_qa_snapshot_head() {
 	);
 
 	$saved = array(
-		'wp_query'     => $GLOBALS['wp_query'] ?? null,
-		'wp_the_query' => $GLOBALS['wp_the_query'] ?? null,
-		'post'         => $GLOBALS['post'] ?? null,
-		'tpl_id'       => $GLOBALS['_wp_current_template_id'] ?? null,
-		'tpl_content'  => $GLOBALS['_wp_current_template_content'] ?? null,
-		'actions'      => $wp_actions,
-		'depth'        => count( (array) $wp_current_filter ),
-		'user'         => get_current_user_id(),
-		'scripts'      => isset( $GLOBALS['wp_scripts'] ) && is_object( $GLOBALS['wp_scripts'] ) ? clone $GLOBALS['wp_scripts'] : null,
-		'styles'       => isset( $GLOBALS['wp_styles'] ) && is_object( $GLOBALS['wp_styles'] ) ? clone $GLOBALS['wp_styles'] : null,
-		'has_find'     => array_key_exists( '_wp-find-template', $_GET ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		'find'         => $_GET['_wp-find-template'] ?? null, // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
-		'has_flag'     => array_key_exists( 'ekwa_yoast_printed_title', $GLOBALS ),
-		'flag'         => $GLOBALS['ekwa_yoast_printed_title'] ?? null,
+		'actions'  => $wp_actions,
+		'depth'    => count( (array) $wp_current_filter ),
+		'user'     => get_current_user_id(),
+		'has_find' => array_key_exists( '_wp-find-template', $_GET ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		'find'     => $_GET['_wp-find-template'] ?? null, // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
 	);
+	// Globals the render sets — the query, the template, the post data that
+	// setup_postdata() fills (Yoast resets the query), the script and style
+	// queues — put back as they were, an absent one removed again.
+	$globals = array();
+	foreach ( array( 'wp_query', 'wp_the_query', 'post', '_wp_current_template_id', '_wp_current_template_content', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages', 'wp_scripts', 'wp_styles', 'ekwa_yoast_printed_title' ) as $name ) {
+		if ( ! array_key_exists( $name, $GLOBALS ) ) {
+			$globals[ $name ] = null;
+			continue;
+		}
+		$value = $GLOBALS[ $name ];
+		if ( $value instanceof WP_Dependencies ) {
+			// Registered items are objects: inline scripts added to them
+			// during the render must not stay on this request's copies.
+			$value = clone $value;
+			foreach ( (array) $value->registered as $handle => $item ) {
+				if ( is_object( $item ) ) {
+					$value->registered[ $handle ] = clone $item;
+				}
+			}
+		}
+		$globals[ $name ] = array( $value );
+	}
 	// wp_head callbacks (the theme's single-title fix, the block template)
 	// add and remove hooks: they work on copies that are dropped afterwards.
 	$hooks = array();
@@ -1798,8 +2067,8 @@ function ekwa_qa_snapshot_head() {
 	} catch ( Throwable $e ) {
 		$result['error'] = $e->getMessage();
 	} finally {
-		while ( ob_get_level() > $level ) {
-			ob_end_clean();
+		while ( ob_get_level() > $level && @ob_end_clean() ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a buffer that cannot be removed ends the loop.
+			continue;
 		}
 		while ( count( (array) $wp_current_filter ) > $saved['depth'] ) {
 			array_pop( $wp_current_filter );
@@ -1811,26 +2080,20 @@ function ekwa_qa_snapshot_head() {
 				$wp_filter[ $name ] = $hook;
 			}
 		}
-		$wp_actions                              = $saved['actions'];
-		$GLOBALS['wp_query']                     = $saved['wp_query'];
-		$GLOBALS['wp_the_query']                 = $saved['wp_the_query'];
-		$GLOBALS['post']                         = $saved['post'];
-		$GLOBALS['_wp_current_template_id']      = $saved['tpl_id'];
-		$GLOBALS['_wp_current_template_content'] = $saved['tpl_content'];
-		if ( null !== $saved['scripts'] ) {
-			$GLOBALS['wp_scripts'] = $saved['scripts'];
-		}
-		if ( null !== $saved['styles'] ) {
-			$GLOBALS['wp_styles'] = $saved['styles'];
+		// The user first: wp_set_current_user() fires an action, whose count
+		// is put back with the rest.
+		wp_set_current_user( $saved['user'] );
+		$wp_actions = $saved['actions'];
+		foreach ( $globals as $name => $box ) {
+			if ( null === $box ) {
+				unset( $GLOBALS[ $name ] );
+			} else {
+				$GLOBALS[ $name ] = $box[0];
+			}
 		}
 		if ( $saved['has_find'] ) {
 			$_GET['_wp-find-template'] = $saved['find'];
 		}
-		unset( $GLOBALS['ekwa_yoast_printed_title'] );
-		if ( $saved['has_flag'] ) {
-			$GLOBALS['ekwa_yoast_printed_title'] = $saved['flag'];
-		}
-		wp_set_current_user( $saved['user'] );
 	}
 
 	$all = '';
@@ -1928,80 +2191,229 @@ function ekwa_qa_snapshot_locate_template() {
 }
 
 /**
- * do_action( 'wp_head' ), one callback at a time, keeping each one's output.
+ * do_action( 'wp_head' ), keeping what each callback printed.
  *
- * WP_Hook is final, so instead of wrapping it this walks the live hook the
- * way WP_Hook::apply_filters() does: priorities in order, each priority's
- * callbacks as they stood when it started, a priority added during the run
- * reached when it is higher than the current one, a removed one skipped.
+ * WP_Hook is final, so it cannot be wrapped; instead its own loop is run in
+ * its own scope (a closure bound to the hook): the same iteration state, so a
+ * callback added or removed during the run is found or skipped exactly as
+ * WP_Hook does it, and doing_action() / current_priority() answer as usual.
+ * The 'all' hook runs first, as in do_action(). Everything goes into one
+ * buffer, read back after each callback — a callback that opens a buffer of
+ * its own (to rewrite the head, say) works as it does on the page, and what
+ * it finally lets through is filed under it.
  *
  * @return array[] {priority, callback, html}
  */
 function ekwa_qa_snapshot_run_wp_head() {
 	global $wp_filter, $wp_actions, $wp_current_filter;
 
-	$pieces = array();
+	$run = (object) array(
+		'pieces'  => array(),
+		'outer'   => 0,
+		'base'    => 0,
+		'start'   => 0,
+		'opener'  => null,
+		'acc'     => '',
+		'closing' => false,
+	);
 	if ( ! isset( $wp_actions['wp_head'] ) ) {
 		$wp_actions['wp_head'] = 1;
 	} else {
 		++$wp_actions['wp_head'];
 	}
 	$wp_current_filter[] = 'wp_head';
+
+	// Two buffers: the one callbacks print into, and one under it that
+	// catches whatever gets past it, so nothing reaches the REST response.
+	ob_start( ekwa_qa_snapshot_capture_handler( $run ) );
+	$run->outer = ob_get_level();
+	ob_start( ekwa_qa_snapshot_capture_handler( $run ) );
+	$run->base = ob_get_level();
 	try {
-		$current = null;
-		while ( isset( $wp_filter['wp_head'] ) && $wp_filter['wp_head'] instanceof WP_Hook ) {
-			$next = null;
-			foreach ( array_keys( $wp_filter['wp_head']->callbacks ) as $priority ) {
-				if ( ( null === $current || $priority > $current ) && ( null === $next || $priority < $next ) ) {
-					$next = $priority;
-				}
-			}
-			if ( null === $next ) {
-				break;
-			}
-			$current   = $next;
-			$callbacks = $wp_filter['wp_head']->callbacks[ $current ];
-			foreach ( $callbacks as $the_ ) {
-				$pieces[] = array(
-					'priority' => (int) $current,
-					'callback' => ekwa_qa_snapshot_callback_name( $the_['function'] ),
-					'html'     => ekwa_qa_snapshot_run_callback( $the_ ),
-				);
-			}
+		if ( isset( $wp_filter['all'] ) ) {
+			ekwa_qa_snapshot_capture( $run, null, "'all' hook", '_wp_call_all_hook', array( array( 'wp_head' ) ) );
+		}
+		$hook = isset( $wp_filter['wp_head'] ) ? $wp_filter['wp_head'] : null;
+		if ( $hook instanceof WP_Hook ) {
+			$walk = Closure::bind( ekwa_qa_snapshot_hook_walker(), $hook, 'WP_Hook' );
+			$walk( $run );
 		}
 	} finally {
+		// A buffer a callback opened and the end of the page would close.
+		while ( ob_get_level() > $run->base && @ob_end_flush() ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a buffer that cannot be removed ends the loop.
+			continue;
+		}
+		ekwa_qa_snapshot_capture_settle( $run );
+		if ( ob_get_level() === $run->base ) {
+			if ( null !== $run->opener ) {
+				ekwa_qa_snapshot_capture_take( $run, null, 'the end of the page' );
+			}
+			$run->closing = true;
+			ob_end_clean();
+		}
+		$run->closing = true;
+		if ( ob_get_level() === $run->outer ) {
+			ob_end_clean();
+		}
 		array_pop( $wp_current_filter );
 	}
-	return $pieces;
+	return $run->pieces;
 }
 
 /**
- * Run one wp_head callback; what it printed.
+ * Output handler of the run's buffers: what a callback flushes or cleans out
+ * of them (ob_flush(), ob_clean(), closing one it did not open) is kept, in
+ * order, as printed — nothing is passed on.
  *
- * @param array $the_ {function, accepted_args}
- * @return string
+ * @param object $run
+ * @return Closure
  */
-function ekwa_qa_snapshot_run_callback( $the_ ) {
-	$level = ob_get_level();
-	ob_start();
-	$html = '';
+function ekwa_qa_snapshot_capture_handler( $run ) {
+	return function ( $chunk ) use ( $run ) {
+		if ( ! $run->closing ) {
+			$run->acc .= (string) $chunk;
+		}
+		return '';
+	};
+}
+
+/**
+ * After a callback that closed the run's buffer: what it printed after that
+ * (caught by the outer buffer) is kept in order and the buffer opened again.
+ *
+ * @param object $run
+ */
+function ekwa_qa_snapshot_capture_settle( $run ) {
+	if ( ob_get_level() >= $run->base ) {
+		return;
+	}
+	if ( ob_get_level() === $run->outer ) {
+		$caught       = (string) ob_get_contents();
+		$run->closing = true;
+		ob_clean();
+		$run->closing = false;
+		$run->acc    .= $caught;
+	}
+	while ( ob_get_level() < $run->base ) {
+		ob_start( ekwa_qa_snapshot_capture_handler( $run ) );
+	}
+}
+
+/**
+ * The body of WP_Hook::do_action() / apply_filters(), to be bound to a hook,
+ * with each call made through ekwa_qa_snapshot_capture(). Should a WordPress
+ * version not have the properties it uses, the callbacks run in priority
+ * order without the live bookkeeping.
+ *
+ * @return Closure function( object $run )
+ */
+function ekwa_qa_snapshot_hook_walker() {
+	return function ( $run ) {
+		if ( ! $this->callbacks ) {
+			return;
+		}
+		$args = array( '' );
+		if ( ! property_exists( $this, 'iterations' ) || ! property_exists( $this, 'current_priority' ) || ! property_exists( $this, 'nesting_level' ) || ! property_exists( $this, 'doing_action' ) ) {
+			$priorities = array_keys( $this->callbacks );
+			sort( $priorities );
+			foreach ( $priorities as $priority ) {
+				foreach ( (array) ( $this->callbacks[ $priority ] ?? array() ) as $the_ ) {
+					ekwa_qa_snapshot_capture_callback( $run, $priority, $the_, $args );
+				}
+			}
+			return;
+		}
+
+		$this->doing_action             = true;
+		$nesting                        = $this->nesting_level++;
+		$this->iterations[ $nesting ]   = property_exists( $this, 'priorities' ) ? $this->priorities : array_keys( $this->callbacks );
+		try {
+			do {
+				$this->current_priority[ $nesting ] = current( $this->iterations[ $nesting ] );
+				$priority                           = $this->current_priority[ $nesting ];
+				foreach ( (array) ( $this->callbacks[ $priority ] ?? array() ) as $the_ ) {
+					ekwa_qa_snapshot_capture_callback( $run, $priority, $the_, $args );
+				}
+			} while ( false !== next( $this->iterations[ $nesting ] ) );
+		} finally {
+			unset( $this->iterations[ $nesting ], $this->current_priority[ $nesting ] );
+			--$this->nesting_level;
+			if ( ! $this->nesting_level ) {
+				$this->doing_action = false;
+			}
+		}
+	};
+}
+
+/**
+ * One hook callback with the arguments WP_Hook would pass it.
+ *
+ * @param object    $run
+ * @param int|false $priority
+ * @param array     $the_ {function, accepted_args}
+ * @param array     $args
+ */
+function ekwa_qa_snapshot_capture_callback( $run, $priority, $the_, $args ) {
+	$accepted = (int) ( $the_['accepted_args'] ?? 1 );
+	if ( 0 === $accepted ) {
+		$args = array();
+	} elseif ( $accepted < count( $args ) ) {
+		$args = array_slice( $args, 0, $accepted );
+	}
+	ekwa_qa_snapshot_capture( $run, (int) $priority, ekwa_qa_snapshot_callback_name( $the_['function'] ), $the_['function'], $args );
+}
+
+/**
+ * Call one function inside the run's buffer and file what it printed.
+ *
+ * @param object   $run
+ * @param int|null $priority
+ * @param string   $name
+ * @param callable $function
+ * @param array    $args
+ */
+function ekwa_qa_snapshot_capture( $run, $priority, $name, $function, $args ) {
+	if ( ob_get_level() === $run->base && null === $run->opener ) {
+		$run->start = strlen( $run->acc ) + (int) ob_get_length();
+	}
 	try {
-		$accepted = (int) ( $the_['accepted_args'] ?? 1 );
-		if ( 0 === $accepted ) {
-			call_user_func( $the_['function'] );
-		} else {
-			call_user_func_array( $the_['function'], array_slice( array( '' ), 0, $accepted ) );
-		}
+		call_user_func_array( $function, $args );
 	} finally {
-		// A callback that left buffers open: their output is still its own.
-		while ( ob_get_level() > $level + 1 ) {
-			ob_end_flush();
-		}
-		if ( ob_get_level() > $level ) {
-			$html = (string) ob_get_clean();
+		ekwa_qa_snapshot_capture_settle( $run );
+		$level = ob_get_level();
+		if ( $level === $run->base ) {
+			ekwa_qa_snapshot_capture_take( $run, $priority, $name );
+		} elseif ( null === $run->opener ) {
+			// It left a buffer open: the output of the callbacks after it
+			// lands there until someone closes it.
+			$run->opener = array( 'priority' => $priority, 'callback' => $name );
 		}
 	}
-	return $html;
+}
+
+/**
+ * File the run's buffer from the last mark on.
+ *
+ * @param object   $run
+ * @param int|null $priority
+ * @param string   $name
+ */
+function ekwa_qa_snapshot_capture_take( $run, $priority, $name ) {
+	$all  = $run->acc . (string) ob_get_contents();
+	$html = (string) substr( $all, $run->start );
+	if ( null !== $run->opener ) {
+		$priority    = $run->opener['priority'];
+		$name        = $run->opener['callback'] . ' (its own buffer, closed by ' . $name . ')';
+		$run->opener = null;
+	}
+	if ( '' !== $html ) {
+		$run->pieces[] = array(
+			'priority' => $priority,
+			'callback' => $name,
+			'html'     => $html,
+		);
+	}
+	$run->start = strlen( $all );
 }
 
 /**
