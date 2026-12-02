@@ -668,6 +668,14 @@ require_once get_template_directory() . '/inc/ekwa-page-audit.php';
 require_once get_template_directory() . '/inc/ekwa-site-audit.php';
 
 /**
+ * QA snapshot (GET /wp-json/ekwa/v1/qa/snapshot): read-only JSON for the
+ * page-creation QA tool -- Yoast settings, pages, menus, locations, phone
+ * numbers typed as text, cookie banner, policy pages, what the home <head>
+ * prints. Same capability as the Site Audit dashboard.
+ */
+require_once get_template_directory() . '/inc/ekwa-qa-snapshot.php';
+
+/**
  * Site Logo "Load first (LCP image)" option — fetchpriority + preload for a
  * logo that is the page's LCP (e.g. in the mobile header). Off by default.
  */

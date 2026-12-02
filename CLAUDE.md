@@ -90,6 +90,7 @@ Top level **Site Audit** (slug `ekwa-page-audit`, unchanged), one screen each:
 | Image Alt Text | `inc/ekwa-site-audit-images.php` | Every image in the same places (core Image/Gallery, ekwa/image, HTML, classic) judged missing / empty / file-name alt; media-library images without alt, editable on the screen (core `/wp/v2/media`, AI suggestion via `/generate-alt`) |
 | Spelling | `inc/ekwa-site-audit-spelling.php` | AI proofreading of the same places + Yoast title/description, told to leave medical/dental/cosmetic terms, brands, names alone; site ignore list |
 | (editor) | `assets/js/ekwa-site-audit-editor.js` | After a save: "this page is hidden from search engines but has content now" → Show it (Yoast's own field) |
+| (REST only) QA snapshot | `inc/ekwa-qa-snapshot.php` | `GET /wp-json/ekwa/v1/qa/snapshot` for the page-creation QA tool (same capability as the dashboard): Yoast settings and sitemap types, users' profile links, every published page (kind, content state, search visibility, schema types, form / video + transcript / policy / sitemap blocks), menus incl. the ones the template parts use, `ekwa_locations` + which phone field the header and dock print, phone numbers typed as text and `[ekwa_phone]` tokens that print literally in parts, cookie banner, policy pages + what the policy block sends, the home `<head>` (title / description / canonical counts and which callback printed each title). Shape: `docs/qa-snapshot-example.json` |
 
 Shared helpers in `inc/ekwa-site-audit.php`: `ekwa_site_audit_each_source()`
 (every place content lives — the Site Editor copy of a template when saved,
@@ -130,6 +131,16 @@ else the theme file), `ekwa_site_audit_parse()` (blocks → text, links, images)
   are flagged with the address they should have.
 - The block sets in `ekwa_site_audit_block_sets()` (layout / text / page
   furniture) are localized to the editor script — change them in PHP only.
+- **QA snapshot is read-only by construction:** while it runs, every SQL
+  statement but SELECT/SHOW/DESCRIBE/EXPLAIN/SET is dropped (`query` filter),
+  outgoing HTTP and mail are refused, and transients bypass an external object
+  cache so they hit the guard too — whatever was refused is listed in
+  `meta.blocked_writes` / `blocked_http`. It needs that because it runs other
+  code: the home page's `wp_head` callbacks (one at a time, the way `WP_Hook`
+  would — `WP_Hook` is final), single template-part blocks, the cookie banner.
+  Everything the head render touches (main query, current user, `wp_head` /
+  `wpseo_head` hooks, template globals) is put back. A REST request's main
+  query is never "home" in `WP_Query`, so the front page is queried by id.
 
 ### Testing notes
 

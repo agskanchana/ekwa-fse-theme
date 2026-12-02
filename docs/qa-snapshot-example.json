@@ -1,0 +1,847 @@
+{
+  "version": 1,
+  "generated_gmt": "2026-12-02T15:17:22Z",
+  "theme": {
+    "name": "Ekwa",
+    "version": "3.5.29",
+    "child_theme": "Ekwa Child",
+    "child_theme_version": "1.0.0",
+    "blog_public": true,
+    "show_on_front": "page",
+    "front_page_id": 72,
+    "blog_page_id": 258,
+    "home_url": "https://www.example-dental.com/",
+    "wordpress": "7.1.5",
+    "organization_schema": true
+  },
+  "yoast": {
+    "version": "28.3",
+    "site": {
+      "website_name": "Example Family Dental",
+      "alternate_website_name": "Example Dental",
+      "tagline": "Gentle family dentistry in Springfield",
+      "site_image": {
+        "id": 412,
+        "url": "https://www.example-dental.com/wp-content/uploads/2026/03/office.jpg",
+        "width": 1200,
+        "height": 630
+      },
+      "company_or_person": "company",
+      "company_name": "Example Family Dental",
+      "company_logo": {
+        "id": 98,
+        "url": "https://www.example-dental.com/wp-content/uploads/2026/03/logo.png",
+        "width": 600,
+        "height": 200
+      },
+      "person": null
+    },
+    "profiles": {
+      "facebook_site": "https://www.facebook.com/exampledental",
+      "twitter_site": "exampledental",
+      "other_social_urls": [
+        "https://www.instagram.com/exampledental/"
+      ]
+    },
+    "archives": {
+      "disable-author": false,
+      "disable-date": false,
+      "disable-post_format": false,
+      "noindex-author-wpseo": false,
+      "noindex-archive-wpseo": true,
+      "breadcrumbs-enable": true
+    },
+    "post_types": [
+      {
+        "name": "post",
+        "label": "Posts",
+        "count": 23,
+        "noindex": false,
+        "shown_in_search": true
+      },
+      {
+        "name": "page",
+        "label": "Pages",
+        "count": 84,
+        "noindex": false,
+        "shown_in_search": true
+      },
+      {
+        "name": "attachment",
+        "label": "Media",
+        "count": 99,
+        "noindex": false,
+        "shown_in_search": true
+      },
+      {
+        "name": "web-story",
+        "label": "Stories",
+        "count": 0,
+        "noindex": false,
+        "shown_in_search": true
+      }
+    ],
+    "taxonomies": [
+      {
+        "name": "category",
+        "label": "Categories",
+        "count": 9,
+        "noindex": false,
+        "shown_in_search": true
+      },
+      {
+        "name": "post_tag",
+        "label": "Tags",
+        "count": 0,
+        "noindex": false,
+        "shown_in_search": true
+      },
+      {
+        "name": "post_format",
+        "label": "Formats",
+        "count": 0,
+        "noindex": true,
+        "shown_in_search": false
+      }
+    ],
+    "sitemap": {
+      "enabled": true,
+      "index_url": "https://www.example-dental.com/sitemap_index.xml",
+      "types": [
+        {
+          "type": "post",
+          "kind": "post_type",
+          "items": 23,
+          "url": "https://www.example-dental.com/post-sitemap.xml"
+        },
+        {
+          "type": "page",
+          "kind": "post_type",
+          "items": 84,
+          "url": "https://www.example-dental.com/page-sitemap.xml"
+        },
+        {
+          "type": "category",
+          "kind": "taxonomy",
+          "items": 9,
+          "url": "https://www.example-dental.com/category-sitemap.xml"
+        },
+        {
+          "type": "author",
+          "kind": "author",
+          "items": null,
+          "url": "https://www.example-dental.com/author-sitemap.xml"
+        }
+      ]
+    }
+  },
+  "users": [
+    {
+      "id": 1,
+      "display_name": "Dr. Jane Example",
+      "roles": [
+        "administrator"
+      ],
+      "administrator": true,
+      "published_posts": 23,
+      "url": "https://www.example-dental.com",
+      "contact": {
+        "facebook": "https://www.facebook.com/exampledental",
+        "instagram": "",
+        "linkedin": "",
+        "myspace": "",
+        "pinterest": "",
+        "soundcloud": "",
+        "tumblr": "",
+        "twitter": "",
+        "youtube": "",
+        "wikipedia": ""
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": 72,
+      "type": "page",
+      "custom_type": false,
+      "slug": "home",
+      "title": "Home",
+      "url": "https://www.example-dental.com/",
+      "parent": 0,
+      "menu_order": 0,
+      "template": "",
+      "front_page": true,
+      "kind": "",
+      "content": {
+        "state": "ok",
+        "words": 846,
+        "empty": false,
+        "coming_soon": false
+      },
+      "noindex": "",
+      "shown_in_search": true,
+      "schema": {
+        "page_type": {
+          "stored": "",
+          "effective": "WebPage"
+        },
+        "article_type": {
+          "stored": "",
+          "effective": "None"
+        }
+      },
+      "ekwa_schema": {
+        "organization": true,
+        "roles": []
+      },
+      "form": {
+        "found": false,
+        "via": []
+      },
+      "videos": [
+        {
+          "block": "ekwa/vimeo-video",
+          "video": "https://vimeo.com/000000000",
+          "transcript_filled": false,
+          "transcript_on": false
+        }
+      ],
+      "policy_pages": {
+        "found": false,
+        "policy_ids": []
+      },
+      "sitemap_block": false,
+      "edit": "https://www.example-dental.com/wp-admin/post.php?post=72&action=edit"
+    },
+    {
+      "id": 3,
+      "type": "page",
+      "custom_type": false,
+      "slug": "privacy-policy",
+      "title": "Privacy Policy",
+      "url": "https://www.example-dental.com/privacy-policy/",
+      "parent": 0,
+      "menu_order": 0,
+      "template": "",
+      "front_page": false,
+      "kind": "policy",
+      "content": {
+        "state": "ok",
+        "words": 0,
+        "empty": false,
+        "coming_soon": false
+      },
+      "noindex": "",
+      "shown_in_search": true,
+      "schema": {
+        "page_type": {
+          "stored": "",
+          "effective": "WebPage"
+        },
+        "article_type": {
+          "stored": "",
+          "effective": "None"
+        }
+      },
+      "ekwa_schema": {
+        "organization": true,
+        "roles": []
+      },
+      "form": {
+        "found": false,
+        "via": []
+      },
+      "videos": [],
+      "policy_pages": {
+        "found": true,
+        "policy_ids": [
+          "48"
+        ]
+      },
+      "sitemap_block": false,
+      "edit": "https://www.example-dental.com/wp-admin/post.php?post=3&action=edit"
+    },
+    {
+      "id": 845,
+      "type": "page",
+      "custom_type": false,
+      "slug": "contact-us",
+      "title": "Contact Us",
+      "url": "https://www.example-dental.com/contact-us/",
+      "parent": 0,
+      "menu_order": 0,
+      "template": "",
+      "front_page": false,
+      "kind": "",
+      "content": {
+        "state": "ok",
+        "words": 11,
+        "empty": false,
+        "coming_soon": false
+      },
+      "noindex": "",
+      "shown_in_search": true,
+      "schema": {
+        "page_type": {
+          "stored": "",
+          "effective": "WebPage"
+        },
+        "article_type": {
+          "stored": "",
+          "effective": "None"
+        }
+      },
+      "ekwa_schema": {
+        "organization": true,
+        "roles": []
+      },
+      "form": {
+        "found": true,
+        "via": [
+          "wufoo",
+          "block:gravityforms/form (synced pattern #310)"
+        ]
+      },
+      "videos": [
+        {
+          "block": "ekwa/youtube-video",
+          "video": "https://youtu.be/abc",
+          "transcript_filled": true,
+          "transcript_on": true
+        },
+        {
+          "block": "ekwa/vimeo-video",
+          "video": "https://vimeo.com/1",
+          "transcript_filled": true,
+          "transcript_on": false
+        }
+      ],
+      "policy_pages": {
+        "found": false,
+        "policy_ids": []
+      },
+      "sitemap_block": true,
+      "edit": "https://www.example-dental.com/wp-admin/post.php?post=845&action=edit"
+    },
+    {
+      "id": 258,
+      "type": "page",
+      "custom_type": false,
+      "slug": "blog",
+      "title": "Blog",
+      "url": "https://www.example-dental.com/blog/",
+      "parent": 0,
+      "menu_order": 0,
+      "template": "",
+      "front_page": false,
+      "kind": "blog",
+      "content": {
+        "state": "empty",
+        "words": 0,
+        "empty": true,
+        "coming_soon": false
+      },
+      "noindex": "",
+      "shown_in_search": true,
+      "schema": {
+        "page_type": {
+          "stored": "",
+          "effective": "WebPage"
+        },
+        "article_type": {
+          "stored": "",
+          "effective": "None"
+        }
+      },
+      "ekwa_schema": {
+        "organization": true,
+        "roles": []
+      },
+      "form": {
+        "found": false,
+        "via": []
+      },
+      "videos": [],
+      "policy_pages": {
+        "found": false,
+        "policy_ids": []
+      },
+      "sitemap_block": false,
+      "edit": "https://www.example-dental.com/wp-admin/post.php?post=258&action=edit"
+    }
+  ],
+  "menus": {
+    "locations": [
+      {
+        "location": "main_menu",
+        "label": "Main Menu",
+        "menu_id": 8,
+        "menu_name": "Main menu",
+        "items": [
+          {
+            "label": "Home",
+            "url": "https://www.example-dental.com/",
+            "type": "post_type",
+            "object": "page",
+            "object_id": 72,
+            "invalid": false,
+            "children": []
+          },
+          {
+            "label": "About our practice",
+            "url": "https://www.example-dental.com/about-our-practice/",
+            "type": "post_type",
+            "object": "page",
+            "object_id": 29,
+            "invalid": false,
+            "children": [
+              {
+                "label": "Meet the doctor",
+                "url": "https://www.example-dental.com/meet-the-doctor/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 28,
+                "invalid": false,
+                "children": []
+              },
+              {
+                "label": "Meet the team",
+                "url": "https://www.example-dental.com/meet-the-team/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 27,
+                "invalid": false,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "location": "primary",
+        "label": "Primary Menu",
+        "menu_id": 0,
+        "menu_name": "",
+        "items": []
+      },
+      {
+        "location": "mobile",
+        "label": "Mobile Menu",
+        "menu_id": 6,
+        "menu_name": "Mobile menu",
+        "items": [
+          {
+            "label": "Home",
+            "url": "https://www.example-dental.com/",
+            "type": "post_type",
+            "object": "page",
+            "object_id": 72,
+            "invalid": false,
+            "children": []
+          },
+          {
+            "label": "About our practice",
+            "url": "https://www.example-dental.com/about-our-practice/",
+            "type": "post_type",
+            "object": "page",
+            "object_id": 29,
+            "invalid": false,
+            "children": [
+              {
+                "label": "Meet the doctor",
+                "url": "https://www.example-dental.com/meet-the-doctor/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 28,
+                "invalid": false,
+                "children": []
+              },
+              {
+                "label": "Meet the team",
+                "url": "https://www.example-dental.com/meet-the-team/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 27,
+                "invalid": false,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "menus": [
+      {
+        "id": 8,
+        "name": "Main menu",
+        "items": 21,
+        "locations": [
+          "main_menu",
+          "sitemap"
+        ]
+      },
+      {
+        "id": 6,
+        "name": "Mobile menu",
+        "items": 14,
+        "locations": [
+          "mobile"
+        ]
+      },
+      {
+        "id": 11,
+        "name": "services",
+        "items": 5,
+        "locations": [
+          "mobile_services"
+        ]
+      }
+    ],
+    "template_parts": [
+      {
+        "part": "footer",
+        "title": "Footer",
+        "source": "custom",
+        "menus": [
+          {
+            "block": "core/navigation",
+            "source": "navigation",
+            "ref": 181,
+            "menu_name": "Main menu",
+            "missing": false,
+            "items": [
+              {
+                "label": "Home",
+                "url": "https://www.example-dental.com/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 72,
+                "children": []
+              },
+              {
+                "label": "Meet the doctor",
+                "url": "https://www.example-dental.com/meet-the-doctor/",
+                "type": "post_type",
+                "object": "page",
+                "object_id": 28,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "part": "header",
+        "title": "Header",
+        "source": "custom",
+        "menus": [
+          {
+            "block": "ekwa/header-menu",
+            "source": "location",
+            "location": "main_menu"
+          }
+        ]
+      },
+      {
+        "part": "mobile-header",
+        "title": "Mobile Header",
+        "source": "theme",
+        "menus": [
+          {
+            "block": "ekwa/hamburger-menu",
+            "source": "location",
+            "location": "mobile"
+          }
+        ]
+      }
+    ]
+  },
+  "locations": {
+    "stored": [
+      {
+        "index": 1,
+        "name": "",
+        "phones": [
+          {
+            "type": "new",
+            "label": "New patients",
+            "field": "phone_new",
+            "number": "(555) 010-0100"
+          },
+          {
+            "type": "existing",
+            "label": "Existing patients",
+            "field": "phone_existing",
+            "number": "(555) 010-0100"
+          }
+        ],
+        "address": "123 Main Street, Suite 4",
+        "city": "Springfield",
+        "state": "IL",
+        "zip": "62701",
+        "map_link": "https://maps.google.com/?cid=0000000000",
+        "latitude": "39.7817",
+        "longitude": "-89.6501",
+        "hours": [
+          {
+            "day": "Monday",
+            "open_hour": "09",
+            "open_min": "00",
+            "open_period": "AM",
+            "close_hour": "05",
+            "close_min": "00",
+            "close_period": "PM",
+            "closed": 0,
+            "note_only": 0,
+            "extra_note": ""
+          },
+          {
+            "day": "Tuesday",
+            "open_hour": "09",
+            "open_min": "00",
+            "open_period": "AM",
+            "close_hour": "05",
+            "close_min": "00",
+            "close_period": "PM",
+            "closed": 0,
+            "note_only": 0,
+            "extra_note": ""
+          },
+          {
+            "day": "Sunday",
+            "closed": 1
+          }
+        ],
+        "other_keys": []
+      }
+    ],
+    "call_tracking": {
+      "type": "call_tracking",
+      "label": "Call tracking (ad visitors)",
+      "field": "ekwa_adsense_number",
+      "number": "(555) 010-0199"
+    },
+    "social": [
+      {
+        "name": "Facebook",
+        "link": "https://www.facebook.com/exampledental",
+        "icon": "fa-brands fa-facebook"
+      },
+      {
+        "name": "Youtube",
+        "link": "https://www.youtube.com/@exampledental",
+        "icon": "fa-brands fa-youtube"
+      }
+    ],
+    "used_by": {
+      "template_parts": [
+        {
+          "part": "header",
+          "part_source": "custom",
+          "how": "ekwa/phone-dropdown block",
+          "type": "all",
+          "location": 0,
+          "field": "phone_new + phone_existing of every location",
+          "number": "",
+          "ad_visitors": "ekwa_adsense_number"
+        },
+        {
+          "part": "mobile-header",
+          "part_source": "theme",
+          "how": "ekwa/phone block",
+          "type": "existing",
+          "location": 1,
+          "field": "phone_existing",
+          "number": "(555) 010-0100",
+          "ad_visitors": "hidden"
+        }
+      ],
+      "dock": {
+        "in_parts": [
+          "mobile-footer"
+        ],
+        "mode": "popup",
+        "field": null,
+        "fields": [
+          "locations[1].phone_new",
+          "locations[1].phone_existing"
+        ],
+        "ad_visitors": "ekwa_adsense_number"
+      }
+    }
+  },
+  "phones_in_source": {
+    "typed": [
+      {
+        "place": "Page “About our practice”",
+        "key": "post:29",
+        "type": "page",
+        "id": 29,
+        "status": "publish",
+        "edit": "https://www.example-dental.com/wp-admin/post.php?post=29&action=edit",
+        "field": "link",
+        "block": "ekwa/button",
+        "number": "+15550100155",
+        "configured": false,
+        "token": "",
+        "snippet": "tel:+15550100155 — “Call Our Office”"
+      },
+      {
+        "place": "Page “Join Example Family Dental’s In-House Dental Savings Plan”",
+        "key": "post:528",
+        "type": "page",
+        "id": 528,
+        "status": "publish",
+        "edit": "https://www.example-dental.com/wp-admin/post.php?post=528&action=edit",
+        "field": "yoast_description",
+        "block": "",
+        "number": "(555) 010-0177",
+        "configured": false,
+        "token": "",
+        "snippet": "…ntal services at Example Family Dental. Call (555) 010-0177 to learn more!"
+      },
+      {
+        "place": "Page “Contact Us”",
+        "key": "post:845",
+        "type": "page",
+        "id": 845,
+        "status": "publish",
+        "edit": "https://www.example-dental.com/wp-admin/post.php?post=845&action=edit",
+        "field": "attribute:text",
+        "block": "ekwa/button",
+        "number": "(555) 010-0188",
+        "configured": false,
+        "token": "",
+        "snippet": "(555) 010-0188"
+      }
+    ],
+    "literal_tokens": [
+      {
+        "place": "Template part “Header” (saved in the Site Editor)",
+        "key": "part:ekwa-child//header",
+        "type": "wp_template_part",
+        "id": 205,
+        "status": "publish",
+        "edit": "https://www.example-dental.com/wp-admin/site-editor.php?postType=wp_template_part&postId=ekwa-child%2F%2Fheader&canvas=edit",
+        "block": "ekwa/button",
+        "where": "block attribute",
+        "token": "[ekwa_phone]",
+        "snippet": "Call [ekwa_phone]"
+      },
+      {
+        "place": "Template part “Header” (saved in the Site Editor)",
+        "key": "part:ekwa-child//header",
+        "type": "wp_template_part",
+        "id": 205,
+        "status": "publish",
+        "edit": "https://www.example-dental.com/wp-admin/site-editor.php?postType=wp_template_part&postId=ekwa-child%2F%2Fheader&canvas=edit",
+        "block": "core/block",
+        "where": "synced pattern #310",
+        "token": "[ekwa_phone]",
+        "snippet": "Pattern line [ekwa_phone]"
+      }
+    ]
+  },
+  "cookie_banner": {
+    "enabled": true,
+    "link": {
+      "url": "https://www.example-dental.com/cookie-policy/",
+      "page_id": 0,
+      "page_status": ""
+    },
+    "links": [
+      {
+        "url": "https://www.example-dental.com/cookie-policy/",
+        "page_id": 0,
+        "page_status": ""
+      }
+    ],
+    "text": "We use cookies to enhance your experience. By continuing to use our website, you consent to our use of cookies.",
+    "button": "Got it"
+  },
+  "policies": {
+    "sends": {
+      "bussiness_name": "Example Family Dental",
+      "phone": "(555) 010-0100",
+      "country": "United States",
+      "domain": "https://www.example-dental.com",
+      "address": "123 Main Street, Suite 4",
+      "city": "Springfield",
+      "state": "IL",
+      "zip": "62701",
+      "email": "office@example-dental.com"
+    },
+    "phone_for_ad_visitors": "(555) 010-0199",
+    "missing": [],
+    "pages": [
+      {
+        "topic": "privacy",
+        "id": 3,
+        "slug": "privacy-policy",
+        "title": "Privacy Policy",
+        "url": "https://www.example-dental.com/privacy-policy/",
+        "kind": "policy",
+        "uses_policy_block": true,
+        "policy_ids": [
+          "48"
+        ],
+        "shown_in_search": true
+      },
+      {
+        "topic": "accessibility",
+        "id": 589,
+        "slug": "accessibility-statement",
+        "title": "accessibility statement",
+        "url": "https://www.example-dental.com/accessibility-statement/",
+        "kind": "policy",
+        "uses_policy_block": true,
+        "policy_ids": [
+          "199"
+        ],
+        "shown_in_search": true
+      }
+    ],
+    "topics_without_page": [
+      "cookie"
+    ]
+  },
+  "head": {
+    "url": "https://www.example-dental.com/",
+    "rendered": true,
+    "counts": {
+      "title": 1,
+      "meta_description": 1,
+      "canonical": 1
+    },
+    "titles": [
+      {
+        "text": "Family Dentist in Springfield | Example Family Dental",
+        "callback": "Yoast\\WP\\SEO\\Integrations\\Front_End_Integration::call_wpseo_head",
+        "priority": 1
+      }
+    ],
+    "descriptions": [
+      {
+        "content": "Gentle family dentistry in Springfield. Call (555) 010-0100",
+        "callback": "Yoast\\WP\\SEO\\Integrations\\Front_End_Integration::call_wpseo_head"
+      }
+    ],
+    "canonicals": [
+      {
+        "href": "https://www.example-dental.com/",
+        "callback": "Yoast\\WP\\SEO\\Integrations\\Front_End_Integration::call_wpseo_head"
+      }
+    ],
+    "bytes": 118000,
+    "error": ""
+  },
+  "meta": {
+    "sources_scanned": 120,
+    "source_limit": 3000,
+    "errors": {},
+    "blocked_writes": [],
+    "blocked_http": [],
+    "blocked_mail": 0,
+    "seconds": 0.23
+  }
+}
