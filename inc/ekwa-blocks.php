@@ -2528,6 +2528,26 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 		$single_direction = $phone_data[0]['dir'];
 	}
 
+	// An action with nothing behind it (no number, no booking link, no map
+	// link — e.g. a site still being set up) is left out instead of drawn as
+	// a dead "tel:", "#" or empty link / an empty popup. Sites with the data
+	// render exactly as before. Opt out (show all five, as before 3.5.25):
+	//   add_filter( 'ekwa_mobile_dock_hide_unavailable', '__return_false' );
+	$show_call  = true;
+	$show_book  = true;
+	$show_find  = true;
+	if ( apply_filters( 'ekwa_mobile_dock_hide_unavailable', true ) ) {
+		$any_phone = false;
+		$any_place = false;
+		foreach ( $phone_data as $d ) {
+			if ( $d['new'] || $d['existing'] ) { $any_phone = true; }
+			if ( $d['dir'] && $d['address'] )  { $any_place = true; }
+		}
+		$show_call = $needs_call_popup ? $any_phone : ( '' !== (string) $single_phone );
+		$show_book = '#' !== $appt_link;
+		$show_find = $needs_loc_popup ? $any_place : ( '' !== (string) $single_direction );
+	}
+
 	$bid = 'ekwa-mobile-dock';
 
 	// Ensure mmenu-light is available for the services drawer. In deferred mode
@@ -2574,19 +2594,25 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 	$svg_pin      = ekwa_sanitize_dock_svg( $attrs['iconFindUs']   ?? '' ) ?: $default_pin;
 
 	// 1. Call
-	if ( $needs_call_popup ) {
-		$html .= '<button type="button" class="dock-item call-item" data-popup="call-popup-' . $bid . '" aria-label="Call">';
-	} else {
-		$html .= '<a href="tel:' . esc_attr( $single_phone ) . '" class="dock-item call-item" aria-label="Call">';
+	if ( $show_call ) {
+		if ( $needs_call_popup ) {
+			$html .= '<button type="button" class="dock-item call-item" data-popup="call-popup-' . $bid . '" aria-label="Call">';
+		} else {
+			$html .= '<a href="tel:' . esc_attr( $single_phone ) . '" class="dock-item call-item" aria-label="Call">';
+		}
+		$html .= $svg_phone . '<span class="dock-label">Call</span>';
+		$html .= $needs_call_popup ? '</button>' : '</a>';
 	}
-	$html .= $svg_phone . '<span class="dock-label">Call</span>';
-	$html .= $needs_call_popup ? '</button>' : '</a>';
 
 	// 2. Book
-	$html .= '<a href="' . esc_url( $appt_link ) . '" class="dock-item book-item" aria-label="Book"' . $appt_target . '>';
-	$html .= $svg_calendar . '<span class="dock-label">Book</span></a>';
+	if ( $show_book ) {
+		$html .= '<a href="' . esc_url( $appt_link ) . '" class="dock-item book-item" aria-label="Book"' . $appt_target . '>';
+		$html .= $svg_calendar . '<span class="dock-label">Book</span></a>';
+	}
 
-	$html .= '<span class="dock-divider"></span>';
+	if ( $show_call || $show_book ) {
+		$html .= '<span class="dock-divider"></span>';
+	}
 
 	// 3. Scroll Up (FAB)
 	$html .= '<button type="button" class="dock-item scroll-up-item" aria-label="Scroll up">';
@@ -2599,13 +2625,15 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 	$html .= $svg_services . '<span class="dock-label">Services</span></button>';
 
 	// 5. Find Us
-	if ( $needs_loc_popup ) {
-		$html .= '<button type="button" class="dock-item findus-item" data-popup="location-popup-' . $bid . '" aria-label="Find Us">';
-	} else {
-		$html .= '<a href="' . esc_url( $single_direction ) . '" class="dock-item findus-item" target="_blank" rel="noopener" aria-label="Find Us">';
+	if ( $show_find ) {
+		if ( $needs_loc_popup ) {
+			$html .= '<button type="button" class="dock-item findus-item" data-popup="location-popup-' . $bid . '" aria-label="Find Us">';
+		} else {
+			$html .= '<a href="' . esc_url( $single_direction ) . '" class="dock-item findus-item" target="_blank" rel="noopener" aria-label="Find Us">';
+		}
+		$html .= $svg_pin . '<span class="dock-label">Find Us</span>';
+		$html .= $needs_loc_popup ? '</button>' : '</a>';
 	}
-	$html .= $svg_pin . '<span class="dock-label">Find Us</span>';
-	$html .= $needs_loc_popup ? '</button>' : '</a>';
 
 	$html .= '</div>'; // .dock-wrap
 	$html .= '</nav>'; // .ekwa-mobile-dock
@@ -2626,7 +2654,7 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 	}
 
 	// ── Call popup ──────────────────────────────────────────────
-	if ( $needs_call_popup ) {
+	if ( $needs_call_popup && $show_call ) {
 		$html .= '<div class="ekwa-dock-popup" id="call-popup-' . esc_attr( $bid ) . '">';
 		$html .= '<div class="popup-content"><div class="popup-header">';
 		$html .= '<div class="popup-title">Call Us</div>';
@@ -2670,7 +2698,7 @@ function ekwa_render_mobile_dock_block( $attrs ) {
 	}
 
 	// ── Location popup ──────────────────────────────────────────
-	if ( $needs_loc_popup ) {
+	if ( $needs_loc_popup && $show_find ) {
 		$html .= '<div class="ekwa-dock-popup" id="location-popup-' . esc_attr( $bid ) . '">';
 		$html .= '<div class="popup-content"><div class="popup-header">';
 		$html .= '<div class="popup-title">Find Us</div>';
