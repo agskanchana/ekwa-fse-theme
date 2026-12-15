@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "generated_gmt": "2026-12-15T14:30:00Z",
+  "site": {
+    "yoast_active": true,
+    "blog_public": true,
+    "psi_key_set": true
+  },
+  "thresholds": {
+    "performance": 90,
+    "accessibility": 100,
+    "seo": 100,
+    "fcp": 1.8,
+    "lcp": 2.5,
+    "cls": 0.1
+  },
+  "pages": {
+    "items": [
+      {
+        "id": 72,
+        "type": "page",
+        "title": "Home",
+        "url": "https://example-dental.test/",
+        "edit_url": "https://example-dental.test/wp-admin/post.php?post=72&action=edit",
+        "front_page": true,
+        "kind": "",
+        "excluded_from_pagespeed": false,
+        "content": {
+          "state": "ok",
+          "words": 846
+        },
+        "seo": {
+          "title": "Example Dental Care — Family & Cosmetic Dentistry",
+          "title_set": true,
+          "description": "Trusted family and cosmetic dental care with gentle cleanings, implants, and veneers. Book your visit today.",
+          "description_set": true,
+          "shown_in_search": true,
+          "hidden_by": null
+        },
+        "pagespeed": {
+          "mobile": {
+            "status": "PASS",
+            "tested_gmt": "2026-12-15T10:15:00Z",
+            "scores": {
+              "performance": 94,
+              "accessibility": 100,
+              "best_practices": 96,
+              "seo": 100
+            },
+            "metrics": {
+              "fcp_s": 1.2,
+              "lcp_s": 2.1,
+              "cls": 0.01,
+              "tbt_ms": 120
+            },
+            "issues": [],
+            "failing_audits": {
+              "accessibility": [],
+              "seo": [],
+              "performance": []
+            }
+          },
+          "desktop": {
+            "status": "PASS",
+            "tested_gmt": "2026-12-15T10:15:42Z",
+            "scores": {
+              "performance": 99,
+              "accessibility": 100,
+              "best_practices": 100,
+              "seo": 100
+            },
+            "metrics": {
+              "fcp_s": 0.5,
+              "lcp_s": 0.9,
+              "cls": 0.0,
+              "tbt_ms": 10
+            },
+            "issues": [],
+            "failing_audits": {
+              "accessibility": [],
+              "seo": [],
+              "performance": []
+            }
+          }
+        },
+        "problems": {
+          "broken_links": 1,
+          "images_bad_alt": 1,
+          "spelling": 2
+        }
+      },
+      {
+        "id": 104,
+        "type": "page",
+        "title": "Dental Implants",
+        "url": "https://example-dental.test/dental-implants/",
+        "edit_url": "https://example-dental.test/wp-admin/post.php?post=104&action=edit",
+        "front_page": false,
+        "kind": "",
+        "excluded_from_pagespeed": false,
+        "content": {
+          "state": "ok",
+          "words": 612
+        },
+        "seo": {
+          "title": "Dental Implants | Example Dental Care",
+          "title_set": true,
+          "description": null,
+          "description_set": false,
+          "shown_in_search": true,
+          "hidden_by": null
+        },
+        "pagespeed": {
+          "mobile": {
+            "status": "FAIL",
+            "tested_gmt": "2026-12-15T10:18:10Z",
+            "scores": {
+              "performance": 82,
+              "accessibility": 95,
+              "best_practices": 96,
+              "seo": 100
+            },
+            "metrics": {
+              "fcp_s": 1.6,
+              "lcp_s": 3.1,
+              "cls": 0.02,
+              "tbt_ms": 180
+            },
+            "issues": [
+              "Performance: 82 (required: ≥90)",
+              "Accessibility: 95 (required: ≥100)",
+              "LCP: 3.1s (required: ≤2.5s)"
+            ],
+            "failing_audits": {
+              "accessibility": [
+                {
+                  "id": "image-alt",
+                  "title": "Image elements do not have [alt] attributes"
+                }
+              ],
+              "seo": [],
+              "performance": [
+                {
+                  "id": "largest-contentful-paint-element",
+                  "title": "Largest Contentful Paint element"
+                }
+              ]
+            }
+          },
+          "desktop": null
+        },
+        "problems": {
+          "broken_links": 0,
+          "images_bad_alt": 1,
+          "spelling": 0
+        }
+      },
+      {
+        "id": 118,
+        "type": "page",
+        "title": "New Patient Specials",
+        "url": "https://example-dental.test/new-patient-specials/",
+        "edit_url": "https://example-dental.test/wp-admin/post.php?post=118&action=edit",
+        "front_page": false,
+        "kind": "",
+        "excluded_from_pagespeed": false,
+        "content": {
+          "state": "coming_soon",
+          "words": 2
+        },
+        "seo": {
+          "title": null,
+          "title_set": false,
+          "description": null,
+          "description_set": false,
+          "shown_in_search": false,
+          "hidden_by": "site_audit:soon"
+        },
+        "pagespeed": {
+          "mobile": null,
+          "desktop": null
+        },
+        "problems": {
+          "broken_links": 0,
+          "images_bad_alt": 0,
+          "spelling": 0
+        }
+      },
+      {
+        "id": 125,
+        "type": "page",
+        "title": "Privacy Policy",
+        "url": "https://example-dental.test/privacy-policy/",
+        "edit_url": "https://example-dental.test/wp-admin/post.php?post=125&action=edit",
+        "front_page": false,
+        "kind": "policy",
+        "excluded_from_pagespeed": true,
+        "content": {
+          "state": "ok",
+          "words": 420
+        },
+        "seo": {
+          "title": null,
+          "title_set": false,
+          "description": null,
+          "description_set": false,
+          "shown_in_search": false,
+          "hidden_by": "yoast"
+        },
+        "pagespeed": {
+          "mobile": null,
+          "desktop": null
+        },
+        "problems": {
+          "broken_links": 0,
+          "images_bad_alt": 0,
+          "spelling": 0
+        }
+      }
+    ],
+    "counts": {
+      "total": 4,
+      "pagespeed_fail": 1,
+      "pagespeed_untested": 1,
+      "needs_content": 1,
+      "missing_seo_title": 2,
+      "missing_meta_description": 3,
+      "hidden_from_search": 2
+    }
+  },
+  "links": {
+    "checked_gmt": "2026-12-15T10:20:00Z",
+    "items": [
+      {
+        "url": "https://example-dental.test/old-offers/",
+        "kind": "link",
+        "internal": true,
+        "status": "broken",
+        "http_code": 404,
+        "error": "Page not found (404).",
+        "redirects_to": null,
+        "suggested_url": null,
+        "found_in": [
+          {
+            "title": "Home",
+            "type": "Page",
+            "edit_url": "https://example-dental.test/wp-admin/post.php?post=72&action=edit",
+            "view_url": "https://example-dental.test/"
+          }
+        ],
+        "occurrences": 2
+      },
+      {
+        "url": "https://example-dental.test/team/",
+        "kind": "link",
+        "internal": true,
+        "status": "redirect",
+        "http_code": 301,
+        "error": null,
+        "redirects_to": "https://example-dental.test/meet-the-team/",
+        "suggested_url": null,
+        "found_in": [
+          {
+            "title": "Primary Navigation",
+            "type": "Menu",
+            "edit_url": "https://example-dental.test/wp-admin/nav-menus.php?menu=3",
+            "view_url": ""
+          }
+        ],
+        "occurrences": 1
+      },
+      {
+        "url": "https://www.linkedin.com/company/example-dental/",
+        "kind": "link",
+        "internal": false,
+        "status": "warn",
+        "http_code": 999,
+        "error": "The site refused the automatic check (HTTP 999). Open the link to check it by hand.",
+        "redirects_to": null,
+        "suggested_url": null,
+        "found_in": [
+          {
+            "title": "Appointment & social links",
+            "type": "Ekwa Settings",
+            "edit_url": "https://example-dental.test/wp-admin/themes.php?page=ekwa-settings",
+            "view_url": ""
+          }
+        ],
+        "occurrences": 1
+      },
+      {
+        "url": "https://example-dental.test/dental-implants/",
+        "kind": "link",
+        "internal": true,
+        "status": "ok",
+        "http_code": 200,
+        "error": null,
+        "redirects_to": null,
+        "suggested_url": null,
+        "found_in": [
+          {
+            "title": "Home",
+            "type": "Page",
+            "edit_url": "https://example-dental.test/wp-admin/post.php?post=72&action=edit",
+            "view_url": "https://example-dental.test/"
+          }
+        ],
+        "occurrences": 1
+      },
+      {
+        "url": "https://example-partner.org/ada-guidelines",
+        "kind": "link",
+        "internal": false,
+        "status": "unchecked",
+        "http_code": null,
+        "error": null,
+        "redirects_to": null,
+        "suggested_url": null,
+        "found_in": [
+          {
+            "title": "Dental Implants",
+            "type": "Page",
+            "edit_url": "https://example-dental.test/wp-admin/post.php?post=104&action=edit",
+            "view_url": "https://example-dental.test/dental-implants/"
+          }
+        ],
+        "occurrences": 1
+      }
+    ],
+    "counts": {
+      "total": 5,
+      "ok": 1,
+      "broken": 1,
+      "warn": 1,
+      "redirect": 1,
+      "unchecked": 1
+    }
+  },
+  "images": {
+    "items": [
+      {
+        "src": "https://example-dental.test/wp-content/uploads/2026/08/implant-diagram.jpg",
+        "alt": null,
+        "state": "missing",
+        "found_in": [
+          {
+            "title": "Dental Implants",
+            "type": "Page",
+            "edit_url": "https://example-dental.test/wp-admin/post.php?post=104&action=edit",
+            "view_url": "https://example-dental.test/dental-implants/"
+          }
+        ]
+      },
+      {
+        "src": "https://example-dental.test/wp-content/uploads/2026/08/IMG_2041.jpg",
+        "alt": "IMG_2041",
+        "state": "filename",
+        "found_in": [
+          {
+            "title": "Home",
+            "type": "Page",
+            "edit_url": "https://example-dental.test/wp-admin/post.php?post=72&action=edit",
+            "view_url": "https://example-dental.test/"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "missing": 1,
+      "empty": 0,
+      "filename": 1,
+      "ok": 10
+    },
+    "library_without_alt": {
+      "total": 2,
+      "items": [
+        {
+          "id": 98,
+          "title": "Clinic reception photo",
+          "url": "https://example-dental.test/wp-content/uploads/2026/08/clinic-reception.jpg",
+          "edit_url": "https://example-dental.test/wp-admin/post.php?post=98&action=edit",
+          "used_on": 2
+        },
+        {
+          "id": 102,
+          "title": "Dr. Smith portrait",
+          "url": "https://example-dental.test/wp-content/uploads/2026/08/dr-smith.jpg",
+          "edit_url": "https://example-dental.test/wp-admin/post.php?post=102&action=edit",
+          "used_on": 0
+        }
+      ]
+    }
+  },
+  "spelling": {
+    "sources_total": 18,
+    "sources_checked": 6,
+    "sources_stale": 1,
+    "items": [
+      {
+        "title": "Home",
+        "type": "Page",
+        "edit_url": "https://example-dental.test/wp-admin/post.php?post=72&action=edit",
+        "view_url": "https://example-dental.test/",
+        "checked_gmt": "2026-12-15T10:25:00Z",
+        "stale": true,
+        "words": [
+          {
+            "word": "appointmnet",
+            "suggestion": "appointment",
+            "context": "…Schedule your next appointmnet online or call our friendly front desk…"
+          },
+          {
+            "word": "recieve",
+            "suggestion": "receive",
+            "context": "…New patients recieve a comprehensive exam and digital X-rays…"
+          }
+        ]
+      }
+    ],
+    "ignore_list": [
+      "CEREC",
+      "Invisalign"
+    ]
+  },
+  "meta": {
+    "duration_ms": 94,
+    "errors": []
+  }
+}

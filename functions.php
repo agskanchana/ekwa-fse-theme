@@ -684,6 +684,14 @@ require_once get_template_directory() . '/inc/ekwa-qa-snapshot.php';
 require_once get_template_directory() . '/inc/ekwa-qa-security.php';
 
 /**
+ * QA audit (GET /wp-json/ekwa/v1/qa/audit): versioned, read-only JSON contract
+ * exposing everything the Site Audit screens show -- PageSpeed, content & SEO,
+ * broken links, image alt text, and spelling checks. Same capability as the
+ * Site Audit dashboard.
+ */
+require_once get_template_directory() . '/inc/ekwa-qa-audit.php';
+
+/**
  * Site Logo "Load first (LCP image)" option — fetchpriority + preload for a
  * logo that is the page's LCP (e.g. in the mobile header). Off by default.
  */
