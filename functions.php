@@ -676,6 +676,14 @@ require_once get_template_directory() . '/inc/ekwa-site-audit.php';
 require_once get_template_directory() . '/inc/ekwa-qa-snapshot.php';
 
 /**
+ * QA security (GET /wp-json/ekwa/v1/qa/security): admin-only, read-only JSON
+ * for the QA checklist -- WordPress / PHP / DB versions, plugins, themes,
+ * wp-config placement and constants, Wordfence WAF status, and Google Search
+ * Console verification.
+ */
+require_once get_template_directory() . '/inc/ekwa-qa-security.php';
+
+/**
  * Site Logo "Load first (LCP image)" option — fetchpriority + preload for a
  * logo that is the page's LCP (e.g. in the mobile header). Off by default.
  */

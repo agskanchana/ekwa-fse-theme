@@ -1270,6 +1270,27 @@ function ekwa_qa_snapshot_schema_roles() {
 }
 
 /**
+ * Whether a page looks like a 410 Gone page (slug matches /(^|-)410(-|$)/ or
+ * title contains the word 410). Kept separate from ekwa_site_audit_page_kind()
+ * so PageSpeed exclusions stay unchanged.
+ *
+ * @param string $slug
+ * @param string $title
+ * @return bool
+ */
+function ekwa_qa_snapshot_is_gone_page( $slug, $title ) {
+	$slug  = strtolower( rawurldecode( (string) $slug ) );
+	$title = (string) $title;
+	if ( '' !== $slug && 1 === preg_match( '/(^|-)410(-|$)/', $slug ) ) {
+		return true;
+	}
+	if ( '' !== $title && 1 === preg_match( '/\b410\b/', $title ) ) {
+		return true;
+	}
+	return false;
+}
+
+/**
  * The pages section.
  *
  * @param array $pages    id => title, edit, state (from the pass).
@@ -1333,6 +1354,7 @@ function ekwa_qa_snapshot_pages( $pages, $features ) {
 			'template'        => is_string( $template ) ? $template : '',
 			'front_page'      => $id === $front,
 			'kind'            => function_exists( 'ekwa_site_audit_page_kind' ) ? ekwa_site_audit_page_kind( $post ) : '',
+			'gone_page'       => ekwa_qa_snapshot_is_gone_page( (string) $post->post_name, (string) $info['title'] ),
 			'content'         => array(
 				'state'       => $soon ? 'coming_soon' : ( $empty ? 'empty' : 'ok' ),
 				'words'       => (int) ( $state['words'] ?? 0 ),

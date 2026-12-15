@@ -172,6 +172,7 @@
       "template": "",
       "front_page": true,
       "kind": "",
+      "gone_page": false,
       "content": {
         "state": "ok",
         "words": 846,
@@ -225,6 +226,7 @@
       "template": "",
       "front_page": false,
       "kind": "policy",
+      "gone_page": false,
       "content": {
         "state": "ok",
         "words": 0,
@@ -273,6 +275,7 @@
       "template": "",
       "front_page": false,
       "kind": "",
+      "gone_page": false,
       "content": {
         "state": "ok",
         "words": 11,
@@ -335,6 +338,7 @@
       "template": "",
       "front_page": false,
       "kind": "blog",
+      "gone_page": false,
       "content": {
         "state": "empty",
         "words": 0,

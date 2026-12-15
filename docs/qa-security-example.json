@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "generated_gmt": "2026-12-15T14:30:00Z",
+  "wordpress": {
+    "version": "6.8.1",
+    "latest": "6.8.2",
+    "update_available": true,
+    "checked_gmt": "2026-12-15T12:00:00Z",
+    "php_version": "8.3.26",
+    "php_at_least_7_4": true,
+    "db_server": "MySQL 8.0.41"
+  },
+  "plugins": {
+    "checked_gmt": "2026-12-15T12:00:05Z",
+    "items": [
+      {
+        "file": "advanced-custom-fields/acf.php",
+        "name": "Advanced Custom Fields",
+        "version": "6.3.12",
+        "author": "WP Engine",
+        "status": "active",
+        "update_available": true,
+        "new_version": "6.4.0",
+        "auto_update": false
+      },
+      {
+        "file": "wordfence/wordfence.php",
+        "name": "Wordfence Security",
+        "version": "8.0.5",
+        "author": "Wordfence",
+        "status": "active",
+        "update_available": false,
+        "new_version": null,
+        "auto_update": true
+      },
+      {
+        "file": "wordpress-seo/wp-seo.php",
+        "name": "Yoast SEO",
+        "version": "24.8",
+        "author": "Team Yoast",
+        "status": "active",
+        "update_available": false,
+        "new_version": null,
+        "auto_update": false
+      },
+      {
+        "file": "hello-dolly/hello.php",
+        "name": "Hello Dolly",
+        "version": "1.7.2",
+        "author": "Matt Mullenweg",
+        "status": "inactive",
+        "update_available": false,
+        "new_version": null,
+        "auto_update": false
+      }
+    ],
+    "must_use": [
+      {
+        "file": "ekwa-mu-loader.php",
+        "name": "Ekwa MU Loader",
+        "version": "1.0.0"
+      }
+    ],
+    "dropins": [
+      {
+        "file": "advanced-cache.php",
+        "name": "Advanced Cache"
+      }
+    ],
+    "counts": {
+      "active": 3,
+      "inactive": 1,
+      "updates": 1
+    }
+  },
+  "themes": {
+    "checked_gmt": "2026-12-15T12:00:04Z",
+    "items": [
+      {
+        "stylesheet": "ekwa-child",
+        "name": "Ekwa Child",
+        "version": "1.0.0",
+        "status": "active",
+        "update_available": false,
+        "new_version": null
+      },
+      {
+        "stylesheet": "ekwa",
+        "name": "Ekwa",
+        "version": "3.5.31",
+        "status": "parent-of-active",
+        "update_available": false,
+        "new_version": null
+      }
+    ],
+    "counts": {
+      "active": 2,
+      "inactive": 0
+    }
+  },
+  "wp_config": {
+    "location": "parent",
+    "moved_up": true,
+    "disallow_file_edit": true,
+    "disallow_file_mods": false
+  },
+  "wordfence": {
+    "installed": true,
+    "active": true,
+    "version": "8.0.5",
+    "firewall": {
+      "status": "enabled",
+      "protection": "extended"
+    }
+  },
+  "search_console": {
+    "ekwa_token_set": true,
+    "ekwa_token": "EXAMPLE_SEARCH_CONSOLE_TOKEN_1234567890",
+    "yoast_google_verify_set": false
+  },
+  "meta": {
+    "duration_ms": 12,
+    "errors": []
+  }
+}
