@@ -843,6 +843,11 @@ require_once get_template_directory() . '/inc/ekwa-video-embed.php';
 require_once get_template_directory() . '/inc/ekwa-permalinks.php';
 
 /**
+ * Comments and pingbacks are off on every Ekwa site; nothing saved is deleted.
+ */
+require_once get_template_directory() . '/inc/ekwa-comments-off.php';
+
+/**
  * Enqueue theme stylesheet and Font Awesome.
  */
 function ekwa_enqueue_styles() {
